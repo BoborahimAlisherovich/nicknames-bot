@@ -78,11 +78,20 @@ async def verified_packs() -> list[dict]:
 
 
 async def fill_shared(per_pack: int = 6, added_by: int = 0) -> int:
-    """Umumiy kolleksiyani mashhur paketlardan to'ldiradi (dublikatsiz)."""
+    """Kolleksiyani har bir paket bo'ylab yoyilgan namunalar bilan to'ldiradi."""
     have = {row[1] for row in (db.get_shared_stickers() or [])}
     added = 0
     for p in await verified_packs():
-        for st in p["set"].stickers[:per_pack]:
+        stickers = p["set"].stickers
+        # Paket boshidagi stikerlar ko'pincha bir xil kayfiyatda bo'ladi.
+        # Teng oraliqli tanlov to'plamning turli qismlarini ham ko'rsatadi.
+        if per_pack > 0 and len(stickers) > per_pack:
+            indices = [round(i * (len(stickers) - 1) / (per_pack - 1))
+                       for i in range(per_pack)] if per_pack > 1 else [len(stickers) // 2]
+            selection = [stickers[i] for i in indices]
+        else:
+            selection = stickers[:max(0, per_pack)]
+        for st in selection:
             if st.file_id not in have:
                 db.add_shared_sticker(st.file_id, f"{p['title']} {st.emoji or ''}".strip(), added_by)
                 have.add(st.file_id)

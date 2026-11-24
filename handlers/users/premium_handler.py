@@ -1,3 +1,4 @@
+from aiogram import F
 from aiogram.types import Message, CallbackQuery
 from loader import dp, db
 from aiogram.fsm.context import FSMContext
@@ -9,8 +10,9 @@ import json
 
 class PremiumStates(StatesGroup):
     KutingMatn = State()
+    KutingNik = State()
 
-from .premium_nicknames import get_premium_nicknames, get_all_categories
+from .premium_nicknames import get_personalized_premium_nicknames, get_all_categories
 from .premium_fonts import transform_text_to_font, get_premium_font_styles, get_font_by_category, get_all_font_categories
 from .premium_reactions import get_random_reaction
 
@@ -50,9 +52,9 @@ async def premium_nicknames_handler(message: Message, state: FSMContext):
     keyboard.row(InlineKeyboardButton(text=back_text, callback_data="back_to_menu"))
     
     welcome_text = {
-        "uz": "👑 Premium nik kategoriyalarini tanlang:\n\nHar bir toifada eng zamonaviy va trend niklar mavjud!",
-        "us": "👑 Choose premium nickname categories:\n\nEach category has the most modern and trending nicknames!",
-        "ru": "👑 Выберите категории премиум ников:\n\nВ каждой категории есть самые современные и трендовые ники!"
+        "uz": "👑 Premium kayfiyatni tanlang — keyin ismingizga mos niklar yarataman.",
+        "us": "👑 Pick a premium vibe and I’ll create options around your name.",
+        "ru": "👑 Выберите премиум настроение — я создам ники на основе вашего имени."
     }
     
     await message.answer(
@@ -113,49 +115,70 @@ async def premium_fonts_handler(message: Message, state: FSMContext):
 # Handle premium nickname category selection
 @dp.callback_query(lambda c: c.data.startswith("premium_nick_"))
 async def handle_premium_nick_category(callback: CallbackQuery, state: FSMContext):
-    # Clear any existing states
+    category = callback.data.removeprefix("premium_nick_")
+    if category not in get_all_categories():
+        return await callback.answer("❌ Noto'g'ri kategoriya", show_alert=True)
     await state.clear()
-    await state.set_data({})
-    
-    category = callback.data.split("_", 2)[2]
-    telegram_id = callback.from_user.id
-    user = db.select_user_by_id(telegram_id=telegram_id)
+    await state.update_data(premium_category=category)
+    await state.set_state(PremiumStates.KutingNik)
+    user = db.select_user_by_id(telegram_id=callback.from_user.id)
     language = user[2] if user else "uz"
-    
-    # Get premium nicknames from selected category
-    nicknames = get_premium_nicknames(category=category, count=15)
-    
-    # Format response
-    category_name = category.replace("_", " ").title()
-    header_text = {
-        "uz": f"✨ {category_name} kategoriyasidagi premium niklar:\n\n",
-        "us": f"✨ Premium nicknames from {category_name} category:\n\n",
-        "ru": f"✨ Премиум ники из категории {category_name}:\n\n"
+    prompts = {
+        "uz": f"✍️ <b>{category.replace('_', ' ').title()}</b> uslubida nik yaratish uchun ismingizni yuboring:\n\nIsmingiz natijada saqlanadi.",
+        "us": f"✍️ Send your name for a personalized <b>{category.replace('_', ' ').title()}</b> nickname.",
+        "ru": f"✍️ Отправьте имя для персонального ника в стиле <b>{category.replace('_', ' ').title()}</b>.",
     }
-    
-    text = header_text.get(language, header_text["us"])
-    for idx, nick in enumerate(nicknames, 1):
-        text += f"{idx}. <code>{nick}</code>\n"
-    
-    # Create keyboard for more options
     keyboard = InlineKeyboardBuilder()
-    
-    # Add "More" button
-    more_text = {
-        "uz": "🔄 Boshqa niklar",
-        "us": "🔄 More nicknames", 
-        "ru": "🔄 Больше ников"
-    }
-    keyboard.row(InlineKeyboardButton(text=more_text.get(language, more_text["us"]), callback_data=f"premium_nick_{category}"))
-    
-    # Add back button
-    back_text = texts.get(language, {}).get("back_button", "♻️ Orqaga")
-    keyboard.row(InlineKeyboardButton(text=back_text, callback_data="premium_categories"))
-    
-    await callback.message.edit_text(
-        text=text,
-        reply_markup=keyboard.as_markup()
-    )
+    keyboard.row(InlineKeyboardButton(
+        text=texts.get(language, {}).get("back_button", "♻️ Orqaga"), callback_data="premium_categories"
+    ))
+    await callback.message.edit_text(prompts.get(language, prompts["us"]), reply_markup=keyboard.as_markup())
+    await callback.answer()
+
+
+def _personal_nickname_result(name: str, category: str, language: str):
+    import html
+
+    nicknames = get_personalized_premium_nicknames(name, category, count=15)
+    lines = [f"👑 <b>{html.escape(name)}</b> · {html.escape(category.replace('_', ' ').title())}\n"]
+    lines.extend(f"{index}. <code>{html.escape(nick)}</code>" for index, nick in enumerate(nicknames, 1))
+    keyboard = InlineKeyboardBuilder()
+    more = {"uz": "🔄 Yana variant", "us": "🔄 More ideas", "ru": "🔄 Ещё варианты"}
+    keyboard.row(InlineKeyboardButton(text=more.get(language, more["us"]), callback_data="premium_more_nicks"))
+    keyboard.row(InlineKeyboardButton(
+        text=texts.get(language, {}).get("back_button", "♻️ Orqaga"), callback_data="premium_categories"
+    ))
+    return "\n".join(lines), keyboard.as_markup()
+
+
+@dp.message(PremiumStates.KutingNik, F.text)
+async def create_personal_premium_nicknames(message: Message, state: FSMContext):
+    name = " ".join(message.text.split())
+    if not name or len(name) > 24:
+        return await message.answer("Ism 1–24 belgidan iborat bo'lsin. Qayta yuboring.")
+    data = await state.get_data()
+    category = data.get("premium_category", "minimal")
+    await state.update_data(premium_name=name)
+    await state.set_state(None)
+    user = db.select_user_by_id(telegram_id=message.from_user.id)
+    language = user[2] if user else "uz"
+    text, markup = _personal_nickname_result(name, category, language)
+    await message.answer(text, reply_markup=markup)
+
+
+@dp.callback_query(lambda c: c.data == "premium_more_nicks")
+async def more_personal_premium_nicknames(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    name, category = data.get("premium_name"), data.get("premium_category")
+    if not name or not category:
+        return await callback.answer("Avval ism va uslubni tanlang", show_alert=True)
+    user = db.select_user_by_id(telegram_id=callback.from_user.id)
+    language = user[2] if user else "uz"
+    text, markup = _personal_nickname_result(name, category, language)
+    try:
+        await callback.message.edit_text(text, reply_markup=markup)
+    except Exception:
+        await callback.message.answer(text, reply_markup=markup)
     await callback.answer()
 
 # Handle premium font category selection
@@ -343,9 +366,9 @@ async def back_to_premium_categories(callback: CallbackQuery, state: FSMContext)
     keyboard.row(InlineKeyboardButton(text=back_text, callback_data="back_to_menu"))
     
     welcome_text = {
-        "uz": "👑 Premium nik kategoriyalarini tanlang:\n\nHar bir toifada eng zamonaviy va trend niklar mavjud!",
-        "us": "👑 Choose premium nickname categories:\n\nEach category has the most modern and trending nicknames!",
-        "ru": "👑 Выберите категории премиум ников:\n\nВ каждой категории есть самые современные и трендовые ники!"
+        "uz": "👑 Premium kayfiyatni tanlang — keyin ismingizga mos niklar yarataman.",
+        "us": "👑 Pick a premium vibe and I’ll create options around your name.",
+        "ru": "👑 Выберите премиум настроение — я создам ники на основе вашего имени."
     }
     
     await callback.message.edit_text(

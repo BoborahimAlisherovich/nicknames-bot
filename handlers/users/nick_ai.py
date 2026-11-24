@@ -66,6 +66,34 @@ THEMES = {
 DECO = ["༄", "乂", "亗", "࿐", "☰", "⌁", "♛", "★", "෴", "ش", "™", "乡", "๛", "✗", "⚡", "꧁", "꧂"]
 EMOJIS = ["🐺", "🖤", "⚡", "🔥", "💜", "👑", "🥷", "🌙", "✨", "😎", "🍀", "🐉"]
 
+# Short, name-friendly vocabulary for the offline fallback.
+LOCAL_WORDS = {
+    "uz": {
+        "gaming": ["Ace", "Clutch", "Pixel", "Afsona", "Nova", "Rift", "Pro", "GG"],
+        "anime": ["Kage", "Hoshi", "Ronin", "Oni", "Sora", "Yoru", "Ruh", "Senpai"],
+        "sevgi": ["Yurak", "Oy", "Gul", "Mehr", "Nafis", "Nur", "Muse", "Bloom"],
+        "dark": ["Tungi", "Soya", "Void", "Noir", "Haze", "Nyx", "Echo", "Raven"],
+        "premium": ["Prime", "Noyob", "Aura", "Rare", "Studio", "Icon", "Elite", "Era"],
+        "qiziqarli": ["Jigar", "Shum bola", "Kulcha", "Laqqi", "Do'ppi", "Qiziqchi", "Maza", "Chill"],
+    },
+    "us": {
+        "gaming": ["Ace", "Clutch", "Pixel", "Legend", "Nova", "Rift", "Pro", "GG"],
+        "anime": ["Kage", "Hoshi", "Ronin", "Oni", "Sora", "Yoru", "Kitsune", "Senpai"],
+        "sevgi": ["Muse", "Bloom", "Honey", "Moon", "Amor", "Darling", "Rose", "Glow"],
+        "dark": ["Void", "Noir", "Haze", "Nyx", "Raven", "Echo", "Eclipse", "Ash"],
+        "premium": ["Prime", "Rare", "Aura", "Studio", "Archive", "Icon", "Elite", "Era"],
+        "qiziqarli": ["Goof", "Giggles", "Noodle", "Oops", "Bloop", "Chaos", "Chill", "Mischief"],
+    },
+    "ru": {
+        "gaming": ["Ace", "Clutch", "Pixel", "Легенда", "Nova", "Rift", "Pro", "GG"],
+        "anime": ["Kage", "Hoshi", "Ronin", "Oni", "Sora", "Yoru", "Kitsune", "Senpai"],
+        "sevgi": ["Милая", "Луна", "Сердце", "Нежность", "Muse", "Bloom", "Rose", "Glow"],
+        "dark": ["Тень", "Ночь", "Void", "Noir", "Haze", "Nyx", "Эхо", "Raven"],
+        "premium": ["Prime", "Редкий", "Aura", "Studio", "Icon", "Elite", "Люкс", "Era"],
+        "qiziqarli": ["Шутник", "Бублик", "Хаос", "Oops", "Chill", "Кекс", "Смешинка", "Нудл"],
+    },
+}
+
 TRANSLIT = {
     "a": "a", "b": "b", "c": "c", "d": "d", "e": "e", "f": "f", "g": "g", "h": "h",
     "i": "i", "j": "j", "k": "k", "l": "l", "m": "m", "n": "n", "o": "o", "p": "p",
@@ -75,7 +103,21 @@ TRANSLIT = {
 
 
 def _clean_name(name: str) -> str:
-    return name.strip().title()[:20]
+    # Keep the exact case the user typed; styled outputs must respect it.
+    return name.strip()[:20]
+
+
+def _preserve_initial_capital(source: str, nickname: str) -> str:
+    first_source = next((ch for ch in source.strip() if ch.isalpha()), "")
+    if not first_source or not first_source.isupper():
+        return nickname
+    for index, ch in enumerate(nickname):
+        if ch.isalpha():
+            upper = ch.upper()
+            if upper == ch:
+                upper = first_source.upper()
+            return nickname[:index] + upper + nickname[index + 1:]
+    return nickname
 
 
 def _stylize(word: str) -> str:
@@ -95,41 +137,32 @@ def _stylize(word: str) -> str:
     return random.choice(variants)
 
 
-def generate_local_nicks(name: str, theme_key: str, count: int = 10) -> list[str]:
-    """API'siz ishlaydigan ijodiy generator: ism + mavzu so'zlari + bezaklar."""
+def generate_local_nicks(name: str, theme_key: str, count: int = 10, language: str = "uz") -> list[str]:
+    """Offline fallback: short, distinct, theme-aware ideas built around the name."""
     theme = THEMES.get(theme_key, THEMES["gaming"])
     clean = _clean_name(name)
-    base_words = theme["words"][:]
-    random.shuffle(base_words)
-
-    # ismning harflaridan qisqartmalar: Ali -> ALI, AliXon
-    nicks = []
+    words = LOCAL_WORDS.get(language, LOCAL_WORDS["uz"]).get(theme_key, theme["words"])
+    # Mix clean social handles with a few decorated display-name styles.
     patterns = [
-        lambda w: f"{clean}{w[:4]}",
-        lambda w: f"{w}{clean}",
-        lambda w: f"{clean}『{w}』",
-        lambda w: f"{w}〘{clean}〙",
-        lambda w: f"{clean} x {w}",
-        lambda w: f"{clean}{random.randint(1, 99)}",
-        lambda w: f"{w}{clean[:1]}",
-        lambda w: f"{clean[:4]}{w}",
+        lambda n, w: f"{n} · {w}",
+        lambda n, w: f"{n}.{w.lower()}",
+        lambda n, w: f"{n} × {w}",
+        lambda n, w: f"𓆩 {n} 𓆪 {w}",
+        lambda n, w: f"『{n}』 {w}",
+        lambda n, w: f"{n} / {w}",
+        lambda n, w: f"{w} · {n}",
+        lambda n, w: f"{n} ᵛⁱᵇᵉ",
     ]
-    for i, w in enumerate(base_words[:count]):
-        nick = patterns[i % len(patterns)](w)
-        if random.random() < 0.6:
-            nick = _stylize(nick)
-        nicks.append(nick)
-
-    # har doim bir nechta sof ism varianti ham qo'shamiz
-    extra = [
-        f"꧁{clean}꧂",
-        f"『{clean}』{random.choice(EMOJIS)}",
-        f"{clean} ༄ {random.choice(theme['words'])}",
-        f"亗 {clean} 亗",
-        f"{random.choice(DECO)}{clean}{random.choice(EMOJIS)}",
-    ]
-    nicks.extend(extra[: max(0, count - len(nicks))])
-    return nicks[:count]
+    clean_options = []
+    for word in words[:2]:
+        compact = word.lower().replace(" ", "").replace(".", "")
+        clean_options.extend((f"{clean}.{compact}", f"{clean}{compact}", f"{compact}.{clean}"))
+    decorated = [pattern(clean, word) for word in words for pattern in patterns]
+    random.shuffle(decorated)
+    # Put clean, handle-like ideas first; decorated display names follow.
+    candidates = clean_options + decorated
+    unique = list(dict.fromkeys(candidates))
+    return [_preserve_initial_capital(name, nick) for nick in unique[:count]]
 
 
 def get_theme_buttons() -> list[tuple]:
@@ -156,7 +189,12 @@ async def generate_ai_nicks(name: str, theme_key: str, language: str = "uz", cou
         f"Create {count} creative, stylish gaming/social media nicknames based on the "
         f"name '{name}' with a '{theme_key}' vibe. Mix the person's name with creative words, "
         f"use unicode decorations like ꧁ 亗 ༄ 乂 and rare emojis. 1-2 word styles, "
-        f"each under 22 characters. Reply ONLY with the nicknames, one per line, "
+        f"each under 22 characters. Preserve the capitalization of the supplied name; "
+        f"if it begins with an uppercase letter, every nickname containing it must too. "
+        f"Make each option feel distinct and personal, not like a random symbol template. "
+        f"Make the first five options clean, handle-like names using letters and at most one dot. "
+        f"Then offer display-name versions with at most one tasteful decoration. Avoid random digits and repeated templates. "
+        f"Reply ONLY with the nicknames, one per line, "
         f"no numbers, no explanations. Descriptions must feel natural in {lang_name} culture."
     )
 
@@ -167,7 +205,7 @@ async def generate_ai_nicks(name: str, theme_key: str, language: str = "uz", cou
         return None
     nicks = [line.strip().lstrip("0123456789.-) ") for line in text.splitlines()]
     nicks = [n for n in nicks if n][:count]
-    return nicks or None
+    return [_preserve_initial_capital(name, nick) for nick in nicks] or None
 
 
 async def generate_nicks(name: str, theme_key: str, language: str = "uz", count: int = 10) -> tuple[list[str], str]:
@@ -175,7 +213,7 @@ async def generate_nicks(name: str, theme_key: str, language: str = "uz", count:
     nicks = await generate_ai_nicks(name, theme_key, language, count)
     if nicks:
         return nicks, "ai"
-    return generate_local_nicks(name, theme_key, count), "local"
+    return generate_local_nicks(name, theme_key, count, language), "local"
 
 
 def format_nicks_list(nicks: list[str], title: str) -> str:

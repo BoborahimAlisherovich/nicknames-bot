@@ -91,9 +91,66 @@ PREMIUM_NICKNAMES = {
         "ㅤㅤ🎯ꜱᴛᴇᴀʟᴛʜ ᴍᴀꜱᴛᴇʀ🎯ㅤㅤ", "ㅤㅤ🗡ʙʟᴀᴅᴇ ᴍᴀꜱᴛᴇʀ🗡ㅤㅤ", "ㅤㅤ🥷ꜱʜᴀᴅᴏᴡ ᴡᴀʀʀɪᴏʀ🥷ㅤㅤ",
         "ㅤㅤ🌀ᴛᴡɪꜱᴛᴇᴅ ꜰᴏʀᴄᴇ🌀ㅤㅤ"
     ],
+    "uzbek": [
+        "𓆩🇺🇿 ᴏ'ᴢʙᴇᴋ ʀᴜʜɪ 🇺🇿𓆪", "✦ ᴛᴜʀᴏɴ ᴍᴇʀᴏꜱ ✦", "『 ᴛᴏꜱʜᴋᴇɴᴛ ᴠɪʙᴇ 』",
+        "☾ ᴏʀɪʏᴀᴛ ᴠᴀ ɢ'ᴜʀᴜʀ ☽", "♛ ᴛᴜʀᴋɪꜱᴛᴏɴ ᴍᴇʀᴏꜱ ♛", "✧ ᴏ'ᴢʙᴇᴋ ʟᴇɢᴇɴᴅ ✧",
+        "༺ ᴛᴜʀᴏɴ ꜱʜᴏʜɪ ༻", "⟡ ꜱᴀᴍᴀʀǫᴀɴᴅ ɴɪɢʜᴛ ⟡", "⚡ ᴍᴀʀᴅ ᴏ'ɢ'ʟᴏɴ ⚡",
+        "❀ ᴏ'ᴢʙᴇɢɪᴍ ɢᴏ'ᴢᴀʟɪ ❀",
+    ],
+    "minimal": [
+        "— ᴄᴀʟᴍ ᴍɪɴᴅ —", "⟡ ᴛʜᴇ ᴏɴᴇ ⟡", "『 ᴏɴʟʏ ᴍᴇ 』", "✦ ʟᴇss ɪs ᴍᴏʀᴇ ✦",
+        "☾ ᴀғᴛᴇʀ ʜᴏᴜʀs ☽", "⌜ ᴍɪᴅɴɪɢʜᴛ ⌟", "♛ ᴄʟᴀss ᴀᴄᴛ ♛", "⋆ ᴘᴜʀᴇ ᴠɪʙᴇ ⋆",
+        "𓆩 ᴜɴɪǫᴜᴇ 𓆪", "❦ ǫᴜɪᴇᴛ ʟᴜxᴜʀʏ ❦",
+    ],
 }
 
 CATEGORIES = list(PREMIUM_NICKNAMES.keys())
+
+PERSONAL_TAGS = {
+    "gaming": ["clutch", "respawn", "pixel", "nova", "rift", "ace", "gg", "afterglow"],
+    "love": ["muse", "bloom", "moon", "honey", "rose", "soft era", "glow", "amour"],
+    "anime": ["kage", "ronin", "hoshi", "sora", "kitsune", "yoru", "senpai", "oni"],
+    "tiktok": ["on air", "main feed", "loop", "scene one", "soft launch", "viral era", "replay", "daily edit"],
+    "savage": ["no reply", "cold mode", "zero noise", "untamed", "wild card", "raw", "no mercy", "off grid"],
+    "aesthetic": ["soft focus", "velvet dusk", "moonwashed", "quiet glow", "blue hour", "slow bloom", "daydream", "haze"],
+    "sport": ["match point", "prime form", "full pace", "overtime", "fast lane", "top seed", "game face", "win mode"],
+    "music": ["side b", "afterhours", "lowkey.fm", "echo room", "soft noise", "reverb", "track 01", "vinyl soul"],
+    "luxury": ["private edit", "maison", "rare form", "atelier", "no. 01", "first class", "signature", "gold hour"],
+    "emoji": ["good energy", "tiny chaos", "mood.exe", "happy pixel", "soft chaos", "sunny side", "lowkey fun", "little spark"],
+    "nature": ["wildflower", "moss & moon", "riverlight", "fern era", "dawn tide", "cloud garden", "earthside", "sunroom"],
+    "fantasy": ["starborn", "moon lore", "fae blood", "spellbound", "mythic", "dream realm", "silver rune", "wild magic"],
+    "dark": ["noir hour", "black velvet", "after dusk", "soft haunt", "void bloom", "night archive", "ghost note", "eclipse"],
+    "cute": ["peachy", "tiny bloom", "honey cloud", "bunny era", "softie club", "berry moon", "pocket angel", "puff"],
+    "ninja": ["silent mode", "shadowline", "night shift", "ghost step", "ronin code", "hidden leaf", "zero trace", "black sash"],
+    "uzbek": ["turon meros", "samarqand night", "toshkent soul", "o'zbegim", "oriyat", "navo", "yulduzli tun", "turon"],
+    "minimal": ["still here", "no rush", "soft signal", "quietly", "offline", "plain sight", "slow days", "just enough"],
+}
+
+
+def get_personalized_premium_nicknames(name: str, category: str, count: int = 15) -> list[str]:
+    """Create curated display names that keep the supplied name at the center."""
+    from . import nick_styles
+
+    clean = " ".join(name.split())[:20]
+    tags = PERSONAL_TAGS.get(category, PERSONAL_TAGS["minimal"])
+    style_map = dict(nick_styles.FONTS)
+    styles = ["Bold", "Script", "Fraktur", "Double", "Sans Bold", "Mono"]
+    patterns = [
+        lambda n, tag: f"{n} · {tag}",
+        lambda n, tag: f"{n}.{tag.replace(' ', '')}",
+        lambda n, tag: f"𓆩 {n} 𓆪 · {tag}",
+        lambda n, tag: f"『{n}』 {tag}",
+        lambda n, tag: f"{n} × {tag}",
+        lambda n, tag: f"{n} / {tag}",
+    ]
+    options = []
+    for tag in tags:
+        options.extend(pattern(clean, tag) for pattern in patterns)
+        style = random.choice(styles)
+        styled = nick_styles.preserve_initial_capital(clean, nick_styles.apply(clean, style_map[style]))
+        options.append(f"✦ {styled} · {tag} ✦")
+    random.shuffle(options)
+    return list(dict.fromkeys(options))[:count]
 
 
 def get_all_categories():

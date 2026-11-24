@@ -71,9 +71,9 @@ async def premium_features_menu(callback: CallbackQuery, state: FSMContext):
     keyboard.row(InlineKeyboardButton(text=back_text, callback_data="back_to_menu"))
     
     features_text = {
-        "uz": "🌟 Premium xususiyatlar:\n\n• 🎨 100+ stylish shriftlar\n• 👑 13+ premium nik kategoriyalari\n• 🔥 Trending 2026 uslublari\n• 💎 Gaming, TikTok, Anime va boshqalar\n• ⚡ Bitta bosishda yaratish\n• 🎯 Emoji reaktsiyalar va stikerlar",
-        "us": "🌟 Premium features:\n\n• 🎨 100+ stylish fonts\n• 👑 13+ premium nickname categories\n• 🔥 Trending 2026 styles\n• 💎 Gaming, TikTok, Anime & more\n• ⚡ One-click creation\n• 🎯 Emoji reactions and stickers",
-        "ru": "🌟 Премиум функции:\n\n• 🎨 100+ стильных шрифтов\n• 👑 13+ премиум категорий ников\n• 🔥 Трендовые стили 2026\n• 💎 Игровые, TikTok, Аниме и другие\n• ⚡ Создание в одно нажатие\n• 🎯 Реакции эмодзи и стикеры"
+        "uz": "🌟 Premium xususiyatlar:\n\n• 🎨 Ko'plab Unicode shrift uslublari\n• 👑 17+ premium nik kategoriyalari\n• ✨ Maxsus tuzilgan nik kompozitsiyalari\n• 💎 Gaming, TikTok, Anime, O'zbek va boshqalar\n• ⚡ Bitta bosishda yaratish\n• 🎯 Emoji reaktsiyalar va stikerlar",
+        "us": "🌟 Premium features:\n\n• 🎨 A wide range of Unicode font styles\n• 👑 17+ premium nickname categories\n• ✨ Curated nickname compositions\n• 💎 Gaming, TikTok, Anime, Uzbek & more\n• ⚡ One-click creation\n• 🎯 Emoji reactions and stickers",
+        "ru": "🌟 Премиум функции:\n\n• 🎨 Множество стилей Unicode\n• 👑 17+ премиум категорий ников\n• ✨ Авторские композиции никнеймов\n• 💎 Игры, TikTok, аниме, Узбекистан и другие\n• ⚡ Создание в одно нажатие\n• 🎯 Реакции эмодзи и стикеры"
     }
     
     await callback.message.edit_text(

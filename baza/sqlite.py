@@ -170,7 +170,8 @@ class Database:
             created_by INTEGER,
             created_at REAL,
             category TEXT NOT NULL DEFAULT 'top',
-            is_premium INTEGER NOT NULL DEFAULT 0
+            is_premium INTEGER NOT NULL DEFAULT 0,
+            source_name TEXT
         );
         """
         self.execute(sql, commit=True)
@@ -180,6 +181,8 @@ class Database:
             self.execute("ALTER TABLE StickerPacks ADD COLUMN category TEXT NOT NULL DEFAULT 'top'", commit=True)
         if "is_premium" not in columns:
             self.execute("ALTER TABLE StickerPacks ADD COLUMN is_premium INTEGER NOT NULL DEFAULT 0", commit=True)
+        if "source_name" not in columns:
+            self.execute("ALTER TABLE StickerPacks ADD COLUMN source_name TEXT", commit=True)
         sql2 = """
         CREATE TABLE IF NOT EXISTS PackStickers(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -191,9 +194,10 @@ class Database:
         """
         self.execute(sql2, commit=True)
 
-    def add_sticker_pack(self, title: str, created_by: int, category: str = "top", is_premium: bool = False):
-        sql = "INSERT INTO StickerPacks(title, created_by, created_at, category, is_premium) VALUES(?, ?, ?, ?, ?)"
-        self.execute(sql, parameters=(title, created_by, time.time(), category, int(is_premium)), commit=True)
+    def add_sticker_pack(self, title: str, created_by: int, category: str = "top", is_premium: bool = False,
+                         source_name: str | None = None):
+        sql = "INSERT INTO StickerPacks(title, created_by, created_at, category, is_premium, source_name) VALUES(?, ?, ?, ?, ?, ?)"
+        self.execute(sql, parameters=(title, created_by, time.time(), category, int(is_premium), source_name), commit=True)
 
     def get_sticker_packs(self):
         sql = """
@@ -212,6 +216,29 @@ class Database:
     def get_sticker_pack(self, pack_id: int):
         return self.execute("SELECT id, title, category, is_premium FROM StickerPacks WHERE id = ?",
                             parameters=(pack_id,), fetchone=True)
+
+    def get_sticker_pack_by_source(self, source_name: str):
+        return self.execute("SELECT id, title, category, is_premium FROM StickerPacks WHERE source_name = ?",
+                            parameters=(source_name,), fetchone=True)
+
+    def add_pack_stickers_bulk(self, pack_id: int, stickers: list[tuple[str, str]]) -> int:
+        """Idempotently import (file_id, title) rows into a curated pack."""
+        connection = self.connection
+        cursor = connection.cursor()
+        added = 0
+        try:
+            for file_id, title in dict.fromkeys(stickers):
+                cursor.execute("SELECT 1 FROM PackStickers WHERE pack_id = ? AND file_id = ? LIMIT 1",
+                               (pack_id, file_id))
+                if cursor.fetchone():
+                    continue
+                cursor.execute("INSERT INTO PackStickers(pack_id, file_id, title) VALUES(?, ?, ?)",
+                               (pack_id, file_id, title))
+                added += 1
+            connection.commit()
+        finally:
+            connection.close()
+        return added
 
     def delete_sticker_pack(self, pack_id: int):
         self.execute("DELETE FROM PackStickers WHERE pack_id = ?", parameters=(pack_id,), commit=True)

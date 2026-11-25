@@ -51,7 +51,53 @@ STATIC_PACKS = [{"name": n, "title": t} for n, t in [
     ("Naruto", "🍥 Naruto"), ("OnePiece", "🏴‍☠️ One Piece"), ("Anime", "🌸 Anime"), ("Memes", "😂 Memes"),
     ("Mems", "😂 Mems"), ("Uzbek", "🇺🇿 Uzbek"), ("UzbekMemes", "🇺🇿 Uzbek Memes"), ("Love", "❤️ Love"),
     ("Hearts", "💖 Hearts"), ("Kolobok", "🟡 Kolobok"), ("Smileys", "🙂 Smileys"), ("Emoji", "😀 Emoji"),
+    ("LoveCatsEmoji", "😻 Love Cats Emoji"), ("plushie_vk", "🦉 Plusha the Owl"),
+    ("ruffy_vk", "🐶 Lovely Ruffi Puppy"), ("Dog_724c3_by_TgEmodziBot", "🐶 White Dog"),
+    ("DMJDuckXemoji", "🦆 Telegram Duck X"), ("ARFworld", "🦭 Sappy Seals"),
+    ("tigerpersik_vk", "🐯 Baby Tiger Persik"),
 ]]
+
+# Ommaga ochiq Telegram setlaridan tanlangan, oilaviy va kundalik suhbatga mos
+# katalog. Set nomlari ishga tushishda Telegram Bot API orqali tekshiriladi.
+# Qiymat: (bo'lim, botdagi nom, premiummi).
+CURATED_STICKER_IMPORTS = {
+    "UtyaDuck": ("mood", "Utya o'rdak", False),
+    "UtyaWinter": ("mood", "Qishki Utya", False),
+    "UtyaNewYear": ("mood", "Yangi yil", False),
+    "UtyaBirthday": ("mood", "Tug'ilgan kun", False),
+    "UtyaDuckFull": ("top", "Utya — to'liq to'plam", True),
+    "ChristmasDuck": ("mood", "Bayram o'rdaklari", False),
+    "DuckDuck": ("funny", "O'rdaklar", False),
+    "Animals": ("top", "Hayvonlar", False),
+    "CuteCats": ("mood", "Yoqimtoy mushuklar", False),
+    "Cats": ("funny", "Mushuklar", False),
+    "Catsss": ("mood", "Mushuklar kayfiyati", False),
+    "Doge": ("funny", "Doge", False),
+    "ShibaInu": ("mood", "Shiba Inu", False),
+    "Corgi": ("mood", "Korgi", False),
+    "Panda": ("mood", "Panda", False),
+    "BearBrown": ("mood", "Ayiqchalar", False),
+    "Bunny": ("mood", "Quyonchalar", False),
+    "Penguin": ("funny", "Pingvinlar", False),
+    "Hamster": ("mood", "Xomyaklar", False),
+    "Bobr": ("funny", "Qunduz", False),
+    "TgCat": ("top", "Telegram mushugi", True),
+    "Love": ("love", "Sevgi", False),
+    "Hearts": ("love", "Yurakchalar premium", True),
+    "Smileys": ("mood", "Tabassumlar", False),
+    "Emoji": ("mood", "Kundalik emoji", False),
+    "AnimatedEmojies": ("mood", "Harakatli emoji", False),
+    "EmojiAnimations": ("mood", "Emoji animatsiyalari", False),
+    "Kolobok": ("funny", "Kolobok", False),
+    "UtyaHalloween": ("top", "Utya bayramona", False),
+    "LoveCatsEmoji": ("love", "Sevib qolgan mushuklar", False),
+    "plushie_vk": ("mood", "Plusha boyo'g'li", False),
+    "ruffy_vk": ("love", "Ruffy kuchukcha", False),
+    "Dog_724c3_by_TgEmodziBot": ("mood", "Oq kuchukcha", False),
+    "DMJDuckXemoji": ("funny", "Duck X", False),
+    "ARFworld": ("mood", "Sappy Seals", False),
+    "tigerpersik_vk": ("top", "Baby Tiger Persik", False),
+}
 
 _verified_cache: dict = {"at": 0.0, "packs": []}
 
@@ -75,6 +121,39 @@ async def verified_packs() -> list[dict]:
     res = [r for r in await asyncio.gather(*(check(p) for p in STATIC_PACKS)) if r]
     _verified_cache.update(at=_t.time(), packs=res)
     return res
+
+
+@dp.startup()
+async def _import_curated_stickers():
+    """Verified public sticker packs are imported once into themed bot packs."""
+    try:
+        verified = {pack["name"]: pack for pack in await verified_packs()}
+        for source_name, (category, title, is_premium) in CURATED_STICKER_IMPORTS.items():
+            source = verified.get(source_name)
+            if not source:
+                continue
+            pack_row = db.get_sticker_pack_by_source(source_name)
+            if not pack_row:
+                db.add_sticker_pack(title, 0, category, is_premium, source_name)
+                pack_row = db.get_sticker_pack_by_source(source_name)
+            if not pack_row:
+                continue
+            sticker_rows = []
+            for sticker in source["set"].stickers:
+                if getattr(sticker, "type", "regular") != "regular":
+                    continue
+                sticker_rows.append((sticker.file_id, sticker.emoji or title))
+            db.add_pack_stickers_bulk(pack_row[0], sticker_rows)
+        count = sum(
+            db.count_pack_stickers(db.get_sticker_pack_by_source(source_name)[0])[0]
+            for source_name in CURATED_STICKER_IMPORTS
+            if db.get_sticker_pack_by_source(source_name)
+        )
+        logger.info("Curated sticker catalog ready: %s stickers in bot packs", count)
+        if count < 500:
+            logger.warning("Curated catalog has %s stickers; at least 500 requires more verified public packs", count)
+    except Exception:
+        logger.exception("Could not import curated public sticker packs")
 
 
 ST_PER_PAGE = 10
@@ -158,8 +237,9 @@ async def _show_stickers_main(message, user_id: int):
 @dp.callback_query(F.data == "stpack_list")
 async def sticker_packs_list(callback: CallbackQuery):
     markup = InlineKeyboardBuilder()
+    is_admin = callback.from_user.id in ADMINS
     for category, label in STICKER_CATEGORIES.items():
-        packs = db.get_sticker_packs_by_category(category)
+        packs = [pack for pack in db.get_sticker_packs_by_category(category) if pack[2] > 0 or is_admin]
         count = sum(row[2] for row in packs)
         suffix = f" ({len(packs)} paket · {count} stiker)" if packs else ""
         markup.row(InlineKeyboardButton(
@@ -186,7 +266,8 @@ async def sticker_packs_list(callback: CallbackQuery):
 @dp.callback_query(F.data.startswith("stcat_"))
 async def sticker_category(callback: CallbackQuery):
     category = callback.data.removeprefix("stcat_")
-    packs = db.get_sticker_packs_by_category(category)
+    is_admin = callback.from_user.id in ADMINS
+    packs = [pack for pack in db.get_sticker_packs_by_category(category) if pack[2] > 0 or is_admin]
     markup = InlineKeyboardBuilder()
     from data import paywall
     for pack_id, title, count, is_premium in packs:
@@ -208,7 +289,9 @@ async def stickers_main_callback(callback: CallbackQuery):
 @dp.callback_query(F.data.startswith("stpk_"))
 async def open_sticker_pack(callback: CallbackQuery, state: FSMContext):
     await state.clear()
-    pack_id = int(callback.data.replace("stpk_", ""))
+    parts = callback.data.split("_")
+    pack_id = int(parts[1])
+    page = int(parts[2]) if len(parts) > 2 else 0
     pack = db.get_sticker_pack(pack_id)
     if not pack:
         return await callback.answer("❌ Paket topilmadi", show_alert=True)
@@ -226,9 +309,19 @@ async def open_sticker_pack(callback: CallbackQuery, state: FSMContext):
         return
 
     markup = InlineKeyboardBuilder()
-    for idx, (row_id, file_id, title) in enumerate(stickers[:30], 1):
+    pages = max(1, (len(stickers) + ST_PER_PAGE - 1) // ST_PER_PAGE)
+    page = min(page, pages - 1)
+    chunk = stickers[page * ST_PER_PAGE:(page + 1) * ST_PER_PAGE]
+    for idx, (row_id, file_id, title) in enumerate(chunk, page * ST_PER_PAGE + 1):
         label = title if title else f"Stiker #{idx}"
         markup.row(InlineKeyboardButton(text=f"💫 {label}", callback_data=f"stsendpk_{row_id}"))
+    nav = []
+    if page > 0:
+        nav.append(InlineKeyboardButton(text="⬅️", callback_data=f"stpk_{pack_id}_{page - 1}"))
+    if page + 1 < pages:
+        nav.append(InlineKeyboardButton(text="➡️", callback_data=f"stpk_{pack_id}_{page + 1}"))
+    if nav:
+        markup.row(*nav)
     if callback.from_user.id in ADMINS:
         markup.row(icon_button(styled_text("add", "Stiker qo'shish"),
                                callback_data=f"staddpk_{pack_id}", style_key="add"))
@@ -238,7 +331,7 @@ async def open_sticker_pack(callback: CallbackQuery, state: FSMContext):
 
     try:
         await callback.message.edit_text(
-            f"📦 <b>{html.escape(str(pack_title))}</b> ({len(stickers)} ta stiker)\n\n"
+            f"📦 <b>{html.escape(str(pack_title))}</b> ({len(stickers)} ta stiker) · {page + 1}/{pages}\n\n"
             "Stikerni bosing - darhol yuboriladi.\n"
             "💡 Yuborilgan stikerni ustiga bosib <b>Add to Favorites</b> qiling!",
             parse_mode="HTML",

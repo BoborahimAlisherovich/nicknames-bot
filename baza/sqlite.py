@@ -263,6 +263,10 @@ class Database:
         sql = "SELECT COUNT(*) FROM PackStickers WHERE pack_id = ?"
         return self.execute(sql, parameters=(pack_id,), fetchone=True)
 
+    def count_pack_sticker_emojis(self, pack_id: int, pack_title: str):
+        sql = "SELECT COUNT(*) FROM PackStickers WHERE pack_id = ? AND title IS NOT NULL AND title != ?"
+        return self.execute(sql, parameters=(pack_id, pack_title), fetchone=True)
+
     # ---------------- Umumiy stikerlar kolleksiyasi (faqat admin qo'shadi) ----------------
 
     def create_table_shared_stickers(self):

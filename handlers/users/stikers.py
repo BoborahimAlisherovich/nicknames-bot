@@ -123,35 +123,44 @@ async def verified_packs() -> list[dict]:
     return res
 
 
+async def import_curated_stickers() -> tuple[int, int]:
+    """Import public packs and return (sticker count, sticker count with emoji labels)."""
+    verified = {pack["name"]: pack for pack in await verified_packs()}
+    for source_name, (category, title, is_premium) in CURATED_STICKER_IMPORTS.items():
+        source = verified.get(source_name)
+        if not source:
+            continue
+        pack_row = db.get_sticker_pack_by_source(source_name)
+        if not pack_row:
+            db.add_sticker_pack(title, 0, category, is_premium, source_name)
+            pack_row = db.get_sticker_pack_by_source(source_name)
+        if not pack_row:
+            continue
+        sticker_rows = []
+        for sticker in source["set"].stickers:
+            if getattr(sticker, "type", "regular") != "regular":
+                continue
+            sticker_rows.append((sticker.file_id, sticker.emoji or title))
+        db.add_pack_stickers_bulk(pack_row[0], sticker_rows)
+
+    count = emoji_count = 0
+    for source_name in CURATED_STICKER_IMPORTS:
+        pack_row = db.get_sticker_pack_by_source(source_name)
+        if not pack_row:
+            continue
+        pack_id, pack_title = pack_row[0], pack_row[1]
+        count += db.count_pack_stickers(pack_id)[0]
+        emoji_count += db.count_pack_sticker_emojis(pack_id, pack_title)[0]
+    logger.info("Curated sticker catalog ready: %s stickers, %s with emoji labels", count, emoji_count)
+    if count < 500:
+        logger.warning("Curated catalog has %s stickers; at least 500 requires more verified public packs", count)
+    return count, emoji_count
+
+
 @dp.startup()
 async def _import_curated_stickers():
-    """Verified public sticker packs are imported once into themed bot packs."""
     try:
-        verified = {pack["name"]: pack for pack in await verified_packs()}
-        for source_name, (category, title, is_premium) in CURATED_STICKER_IMPORTS.items():
-            source = verified.get(source_name)
-            if not source:
-                continue
-            pack_row = db.get_sticker_pack_by_source(source_name)
-            if not pack_row:
-                db.add_sticker_pack(title, 0, category, is_premium, source_name)
-                pack_row = db.get_sticker_pack_by_source(source_name)
-            if not pack_row:
-                continue
-            sticker_rows = []
-            for sticker in source["set"].stickers:
-                if getattr(sticker, "type", "regular") != "regular":
-                    continue
-                sticker_rows.append((sticker.file_id, sticker.emoji or title))
-            db.add_pack_stickers_bulk(pack_row[0], sticker_rows)
-        count = sum(
-            db.count_pack_stickers(db.get_sticker_pack_by_source(source_name)[0])[0]
-            for source_name in CURATED_STICKER_IMPORTS
-            if db.get_sticker_pack_by_source(source_name)
-        )
-        logger.info("Curated sticker catalog ready: %s stickers in bot packs", count)
-        if count < 500:
-            logger.warning("Curated catalog has %s stickers; at least 500 requires more verified public packs", count)
+        await import_curated_stickers()
     except Exception:
         logger.exception("Could not import curated public sticker packs")
 
@@ -370,6 +379,26 @@ async def send_pack_sticker(callback: CallbackQuery):
 
 
 # ---------------- Admin: paket yaratish/qo'shish ----------------
+
+@dp.message(F.text == "/stimport", IsBotAdminFilter(ADMINS), StateFilter("*"))
+async def admin_import_curated_stickers(message: Message, state: FSMContext):
+    await state.clear()
+    await message.answer("⏳ Telegram trend paketlari tekshirilmoqda, stiker va emojelar import qilinmoqda...")
+    _verified_cache["at"] = 0
+    try:
+        count, emoji_count = await import_curated_stickers()
+    except Exception:
+        logger.exception("Admin sticker import failed")
+        await message.answer("❌ Telegram'dan stikerlarni olib bo'lmadi. Bot logini tekshiring.")
+        return
+    status = "✅ 500+ stiker tayyor" if count >= 500 else f"⚠️ Hozircha {count} ta; 500 taga yetmadi"
+    verified_curated = sum(1 for pack in _verified_cache["packs"]
+                           if pack["name"] in CURATED_STICKER_IMPORTS)
+    await message.answer(
+        f"{status}\n"
+        f"📦 Tekshirilgan katalog paketlari: {verified_curated}/{len(CURATED_STICKER_IMPORTS)}\n"
+        f"😀 Emoji bilan: {emoji_count} ta stiker\n\n"
+        "Menyu → Mashhur stikerlar bo'limini oching.")
 
 @dp.message(F.text.startswith("/stpacks"), IsBotAdminFilter(ADMINS), StateFilter("*"))
 async def admin_list_packs(message: Message, state: FSMContext):

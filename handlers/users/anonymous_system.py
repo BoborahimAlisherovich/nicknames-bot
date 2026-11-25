@@ -2,7 +2,7 @@
 
 - Har bir foydalanuvchining DOIMIY havolasi bor (menyuni har ochganda yangisi yaratilmaydi).
 - Havola botning haqiqiy username'i bilan yasaladi.
-- Yuboruvchi ID'si tugmada emas, bazada saqlanadi (AnonMessages) — anonimlik saqlanadi.
+- Yuboruvchi ID'si bazada saqlanadi; shaxsini ko'rsatish faqat oldindan ogohlantirilgan linkda bo'ladi.
 - Ikki tomonlama javob: qabul qiluvchi ham, yuboruvchi ham "Javob berish" orqali yozishadi.
 - Xabarlar soni bazada hisoblanadi (restartdan keyin ham yo'qolmaydi).
 """
@@ -76,8 +76,10 @@ def _not_menu(message: Message) -> bool:
 
 
 def reply_kb(msg_id: int):
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="💬 Javob berish", callback_data=f"re_an_{msg_id}", style="primary")]])
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="💬 Javob berish", callback_data=f"re_an_{msg_id}", style="primary")],
+        [InlineKeyboardButton(text="👤 Yuboruvchini ko'rish", callback_data=f"who_an_{msg_id}")],
+    ])
 
 
 @dp.message(F.text.in_(["🕵️ Anonim xabar", "🕵️ Anonymous Msg", "🕵️ Анонимное сообщение"]), StateFilter("*"))
@@ -88,22 +90,27 @@ async def anonymous_menu_handler(message: Message, state: FSMContext):
     language = user[2] if user else "uz"
 
     me = await message.bot.me()
-    link = f"https://t.me/{me.username}?start=anon_{get_or_create_token(uid)}"
+    token = get_or_create_token(uid)
+    link = f"https://t.me/{me.username}?start=anon_{token}"
+    known_link = f"https://t.me/{me.username}?start=known_{token}"
     count = db.count_anon_received(uid)
 
     text = (
         "🕵️ <b>Anonim xabarlar</b>\n\n"
-        "1️⃣ Havolani nusxalab, story, kanal yoki guruhga qo'ying.\n"
-        "2️⃣ Odamlar havola orqali sizga anonim xabar yozadi.\n"
-        "3️⃣ Xabarlar shu yerga keladi — siz ham anonim javob bera olasiz.\n\n"
+        "1️⃣ Anonim havolani ulashing — yuboruvchining kimligi yashirin qoladi.\n"
+        "2️⃣ Yuboruvchini ko'rish havolasini ulashsangiz, xabar yozuvchi oldindan ogohlantiriladi va rozilik bersa profili ko'rinadi.\n"
+        "3️⃣ Kelgan xabarlarga shu yerda javob berishingiz mumkin.\n\n"
         f"📊 Sizga kelgan xabarlar: <b>{count}</b>\n\n"
-        f"🔗 Havolangiz:\n<code>{html.escape(link)}</code>"
+        f"🕵️ Anonim havola:\n<code>{html.escape(link)}</code>\n\n"
+        f"👤 Yuboruvchini ko'rish havolasi:\n<code>{html.escape(known_link)}</code>"
     )
     share = f"https://t.me/share/url?url={quote(link)}&text={quote('🕵️ Menga anonim xabar yozing!')}"
     back_text = texts.get(language, {}).get("back_button", "♻️ Orqaga")
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="📋 Nusxalash", copy_text=CopyTextButton(text=link), style="success"),
          InlineKeyboardButton(text="🔗 Ulashish", url=share, style="primary")],
+        [InlineKeyboardButton(text="📋 Yuboruvchili linkni nusxalash",
+                              copy_text=CopyTextButton(text=known_link), style="primary")],
         [InlineKeyboardButton(text=back_text, callback_data="back_to_menu", style="danger")],
     ])
     await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
@@ -111,7 +118,9 @@ async def anonymous_menu_handler(message: Message, state: FSMContext):
 
 @dp.message(AnonimStates.AnonimXabarYuborish, _not_menu)
 async def handle_anon_message_delivery(message: Message, state: FSMContext):
-    token = (await state.get_data()).get("anon_token")
+    data = await state.get_data()
+    token = data.get("anon_token")
+    reveal_identity = bool(data.get("reveal_identity"))
     target_id = decode_anonymous_token(token) if token else None
     if not target_id:
         await state.clear()
@@ -122,15 +131,50 @@ async def handle_anon_message_delivery(message: Message, state: FSMContext):
     if _send_limited(message.from_user.id):
         return await message.answer("⏱ Biroz kuting, juda tez yozyapsiz.")
 
-    msg_id = db.add_anon_message(message.from_user.id, target_id)
+    msg_id = db.add_anon_message(message.from_user.id, target_id, identity_revealed=reveal_identity)
     try:
-        await message.bot.send_message(target_id, "📨 <b>Sizga yangi anonim xabar keldi:</b>")
+        notice = ("📨 <b>Sizga yangi xabar keldi — yuboruvchi profilini ko'rishga rozilik bergan:</b>"
+                  if reveal_identity else "📨 <b>Sizga yangi anonim xabar keldi:</b>")
+        await message.bot.send_message(target_id, notice)
         await message.copy_to(chat_id=target_id, reply_markup=reply_kb(msg_id))
-        await message.answer("✅ Xabar anonim yuborildi!\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
+        if reveal_identity:
+            await message.answer("✅ Xabar yuborildi. Qabul qiluvchi profilingizni ko'ra oladi.\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
+        else:
+            await message.answer("✅ Xabar anonim yuborildi!\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
     except Exception as e:
         log.warning("Anonim xabar yuborilmadi (%s): %s", target_id, e)
         await state.clear()
         await message.answer("❌ Xabar yetkazilmadi — qabul qiluvchi botni bloklagan bo'lishi mumkin.")
+
+
+@dp.callback_query(F.data.startswith("who_an_"))
+async def reveal_anon_sender(callback: CallbackQuery):
+    try:
+        row = db.get_anon_message_identity(int(callback.data[7:]))
+    except ValueError:
+        row = None
+    if not row or callback.from_user.id != row[1]:
+        return await callback.answer("❌ Bu xabar sizga yuborilmagan", show_alert=True)
+    sender_id, _, identity_revealed = row
+    if not identity_revealed:
+        return await callback.answer(
+            "🔒 Yuboruvchi anonim havoladan foydalangan. Shaxsini ko'rsatishga rozilik bermagan.",
+            show_alert=True)
+
+    sender = db.select_user_by_id(telegram_id=sender_id)
+    name = sender[0] if sender and sender[0] else "Telegram foydalanuvchisi"
+    try:
+        chat = await callback.bot.get_chat(sender_id)
+        name = chat.full_name or name
+    except Exception:
+        pass
+    await callback.message.answer(
+        f"👤 Xabar yuboruvchi: <a href=\"tg://user?id={sender_id}\">{html.escape(name)}</a>",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="👤 Profilni ochish", url=f"tg://user?id={sender_id}")
+        ]]))
+    await callback.answer()
 
 
 @dp.callback_query(F.data.startswith("re_an_"))

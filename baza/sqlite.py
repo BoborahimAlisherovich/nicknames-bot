@@ -326,12 +326,16 @@ class Database:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             sender_id INTEGER NOT NULL,
             target_id INTEGER NOT NULL,
-            created_at REAL)""", commit=True)
+            created_at REAL,
+            identity_revealed INTEGER NOT NULL DEFAULT 0)""", commit=True)
+        columns = {row[1] for row in self.execute("PRAGMA table_info(AnonMessages)", fetchall=True)}
+        if "identity_revealed" not in columns:
+            self.execute("ALTER TABLE AnonMessages ADD COLUMN identity_revealed INTEGER NOT NULL DEFAULT 0", commit=True)
 
-    def add_anon_message(self, sender_id: int, target_id: int) -> int:
+    def add_anon_message(self, sender_id: int, target_id: int, identity_revealed: bool = False) -> int:
         con = self.connection
-        cur = con.execute("INSERT INTO AnonMessages(sender_id, target_id, created_at) VALUES(?, ?, ?)",
-                          (sender_id, target_id, time.time()))
+        cur = con.execute("INSERT INTO AnonMessages(sender_id, target_id, created_at, identity_revealed) VALUES(?, ?, ?, ?)",
+                          (sender_id, target_id, time.time(), int(identity_revealed)))
         con.commit()
         rid = cur.lastrowid
         con.close()
@@ -339,6 +343,10 @@ class Database:
 
     def get_anon_message(self, msg_id: int):
         return self.execute("SELECT sender_id, target_id FROM AnonMessages WHERE id=?", (msg_id,), fetchone=True)
+
+    def get_anon_message_identity(self, msg_id: int):
+        return self.execute("SELECT sender_id, target_id, identity_revealed FROM AnonMessages WHERE id=?",
+                            (msg_id,), fetchone=True)
 
     def count_anon_received(self, user_id: int) -> int:
         row = self.execute("SELECT COUNT(*) FROM AnonMessages WHERE target_id=?", (user_id,), fetchone=True)

@@ -17,7 +17,6 @@ async def start_command(message: Message, state: FSMContext):
     # If the user is starting via an anonymous link, let anonymous_system handle it
     parts = message.text.split(" ")
     if len(parts) > 1 and parts[1].startswith(("anon_", "known_")):
-        reveal_identity = parts[1].startswith("known_")
         token = parts[1].split("_", 1)[1]
         from handlers.users.anonymous_system import is_rate_limited, AnonimStates, decode_anonymous_token
 
@@ -30,14 +29,8 @@ async def start_command(message: Message, state: FSMContext):
             if not db.select_user_by_id(telegram_id=message.from_user.id):
                 db.add_user(full_name=message.from_user.full_name, telegram_id=message.from_user.id, language="uz")
             await state.set_state(AnonimStates.AnonimXabarYuborish)
-            await state.update_data(anon_token=token, reveal_identity=reveal_identity)
-            if reveal_identity:
-                await message.answer(
-                    "🕵️ <b>Anonim xabaringizni yuboring.</b>\n\n"
-                    "⚠️ Qabul qiluvchi «Yuboruvchini ko'rish» tugmasi orqali profilingizni ko'ra oladi.",
-                    parse_mode="HTML")
-            else:
-                await message.answer("🕵️ Anonim xabaringizni yuboring:\n\n📝 Marhamat, maxfiy xabaringizni yozib yuboring:")
+            await state.update_data(anon_token=token)
+            await message.answer("🕵️ Anonim xabaringizni yuboring:\n\n📝 Marhamat, maxfiy xabaringizni yozib yuboring:")
             return
         else:
             await message.answer("❌ Noto'g'ri yoki tugagan anonim havola.")

@@ -78,7 +78,7 @@ def _not_menu(message: Message) -> bool:
 def reply_kb(msg_id: int):
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="💬 Javob berish", callback_data=f"re_an_{msg_id}", style="primary")],
-        [InlineKeyboardButton(text="👤 Yuboruvchini ko'rish", callback_data=f"who_an_{msg_id}")],
+        [InlineKeyboardButton(text="🔒 Yuboruvchi anonim", callback_data=f"who_an_{msg_id}")],
     ])
 
 
@@ -97,19 +97,19 @@ async def anonymous_menu_handler(message: Message, state: FSMContext):
 
     text = (
         "🕵️ <b>Anonim xabarlar</b>\n\n"
-        "1️⃣ To'liq anonim linkni ulashing — yuboruvchining profili ko'rinmaydi.\n"
-        "2️⃣ Ikkinchi link ham anonim xabar uchun; xabar yozuvchi ogohlantiriladi, rozilik bersa profilini ko'rishingiz mumkin.\n"
+        "1️⃣ Istalgan anonim linkni ulashing — yuboruvchining profili ko'rinmaydi.\n"
+        "2️⃣ Ikkala linkdan ham kelgan xabar to'liq anonim bo'ladi.\n"
         "3️⃣ Kelgan xabarlarga shu yerda javob berishingiz mumkin.\n\n"
         f"📊 Sizga kelgan xabarlar: <b>{count}</b>\n\n"
-        f"🔒 To'liq anonim link:\n<code>{html.escape(link)}</code>\n\n"
-        f"🕵️ Anonim xabar linki (profil ko'rinishi mumkin):\n<code>{html.escape(known_link)}</code>"
+        f"🔒 Anonim link 1:\n<code>{html.escape(link)}</code>\n\n"
+        f"🔒 Anonim link 2:\n<code>{html.escape(known_link)}</code>"
     )
     share = f"https://t.me/share/url?url={quote(link)}&text={quote('🕵️ Menga anonim xabar yozing!')}"
     back_text = texts.get(language, {}).get("back_button", "♻️ Orqaga")
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📋 To'liq anonim link", copy_text=CopyTextButton(text=link), style="success"),
+        [InlineKeyboardButton(text="📋 Anonim link 1", copy_text=CopyTextButton(text=link), style="success"),
          InlineKeyboardButton(text="🔗 Ulashish", url=share, style="primary")],
-        [InlineKeyboardButton(text="📋 Profil ko'rinishi mumkin bo'lgan anonim link",
+        [InlineKeyboardButton(text="📋 Anonim link 2",
                               copy_text=CopyTextButton(text=known_link), style="primary")],
         [InlineKeyboardButton(text=back_text, callback_data="back_to_menu", style="danger")],
     ])
@@ -120,7 +120,6 @@ async def anonymous_menu_handler(message: Message, state: FSMContext):
 async def handle_anon_message_delivery(message: Message, state: FSMContext):
     data = await state.get_data()
     token = data.get("anon_token")
-    reveal_identity = bool(data.get("reveal_identity"))
     target_id = decode_anonymous_token(token) if token else None
     if not target_id:
         await state.clear()
@@ -131,16 +130,11 @@ async def handle_anon_message_delivery(message: Message, state: FSMContext):
     if _send_limited(message.from_user.id):
         return await message.answer("⏱ Biroz kuting, juda tez yozyapsiz.")
 
-    msg_id = db.add_anon_message(message.from_user.id, target_id, identity_revealed=reveal_identity)
+    msg_id = db.add_anon_message(message.from_user.id, target_id)
     try:
-        notice = ("📨 <b>Sizga yangi anonim xabar keldi. Yuboruvchi profilini ko'rishga rozilik bergan:</b>"
-                  if reveal_identity else "📨 <b>Sizga yangi anonim xabar keldi:</b>")
-        await message.bot.send_message(target_id, notice)
+        await message.bot.send_message(target_id, "📨 <b>Sizga yangi anonim xabar keldi:</b>")
         await message.copy_to(chat_id=target_id, reply_markup=reply_kb(msg_id))
-        if reveal_identity:
-            await message.answer("✅ Anonim xabaringiz yuborildi. Qabul qiluvchi profilingizni ko'rishi mumkin.\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
-        else:
-            await message.answer("✅ Xabar anonim yuborildi!\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
+        await message.answer("✅ Anonim xabaringiz yuborildi!\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
     except Exception as e:
         log.warning("Anonim xabar yuborilmadi (%s): %s", target_id, e)
         await state.clear()
@@ -155,26 +149,7 @@ async def reveal_anon_sender(callback: CallbackQuery):
         row = None
     if not row or callback.from_user.id != row[1]:
         return await callback.answer("❌ Bu xabar sizga yuborilmagan", show_alert=True)
-    sender_id, _, identity_revealed = row
-    if not identity_revealed:
-        return await callback.answer(
-            "🔒 Yuboruvchi anonim havoladan foydalangan. Shaxsini ko'rsatishga rozilik bermagan.",
-            show_alert=True)
-
-    sender = db.select_user_by_id(telegram_id=sender_id)
-    name = sender[0] if sender and sender[0] else "Telegram foydalanuvchisi"
-    try:
-        chat = await callback.bot.get_chat(sender_id)
-        name = chat.full_name or name
-    except Exception:
-        pass
-    await callback.message.answer(
-        f"👤 Xabar yuboruvchi: <a href=\"tg://user?id={sender_id}\">{html.escape(name)}</a>",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="👤 Profilni ochish", url=f"tg://user?id={sender_id}")
-        ]]))
-    await callback.answer()
+    return await callback.answer("🔒 Bu xabar anonim yuborilgan. Yuboruvchining profili ko'rinmaydi.", show_alert=True)
 
 
 @dp.callback_query(F.data.startswith("re_an_"))

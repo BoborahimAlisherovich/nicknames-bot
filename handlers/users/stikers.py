@@ -77,55 +77,6 @@ async def verified_packs() -> list[dict]:
     return res
 
 
-async def fill_shared(per_pack: int = 6, added_by: int = 0) -> int:
-    """Kolleksiyani har bir paket bo'ylab yoyilgan namunalar bilan to'ldiradi."""
-    have = {row[1] for row in (db.get_shared_stickers() or [])}
-    added = 0
-    for p in await verified_packs():
-        stickers = p["set"].stickers
-        # Paket boshidagi stikerlar ko'pincha bir xil kayfiyatda bo'ladi.
-        # Teng oraliqli tanlov to'plamning turli qismlarini ham ko'rsatadi.
-        if per_pack > 0 and len(stickers) > per_pack:
-            indices = [round(i * (len(stickers) - 1) / (per_pack - 1))
-                       for i in range(per_pack)] if per_pack > 1 else [len(stickers) // 2]
-            selection = [stickers[i] for i in indices]
-        else:
-            selection = stickers[:max(0, per_pack)]
-        for st in selection:
-            if st.file_id not in have:
-                db.add_shared_sticker(st.file_id, f"{p['title']} {st.emoji or ''}".strip(), added_by)
-                have.add(st.file_id)
-                added += 1
-    return added
-
-
-@dp.startup()
-async def _auto_fill_stickers():
-    """Kolleksiya bo'sh bo'lsa, bot ishga tushganda avtomatik to'ldiriladi."""
-    import asyncio
-
-    async def job():
-        try:
-            if db.count_shared_stickers() == 0:
-                n = await fill_shared()
-                logger.info("Stiker kolleksiyasi avtomatik to'ldirildi: %s ta", n)
-        except Exception as e:
-            logger.warning("Stikerlarni to'ldirib bo'lmadi: %s", e)
-    asyncio.create_task(job())
-
-
-@dp.message(F.text.in_(["/stfill", "🔥 Stikerlarni to'ldirish"]), IsBotAdminFilter(ADMINS), StateFilter("*"))
-async def admin_fill_stickers(message: Message, state: FSMContext):
-    await state.clear()
-    wait = await message.answer("⏳ Mashhur paketlar tekshirilmoqda va kolleksiya to'ldirilmoqda...")
-    _verified_cache["at"] = 0
-    n = await fill_shared(added_by=message.from_user.id)
-    packs = await verified_packs()
-    await wait.edit_text(f"✅ Tayyor!\n📦 Ishlaydigan paketlar: {len(packs)} ta\n"
-                         f"⭐ Kolleksiyaga qo'shildi: {n} ta stiker\n"
-                         f"📊 Jami kolleksiyada: {db.count_shared_stickers()} ta")
-
-
 ST_PER_PAGE = 10
 
 
@@ -133,6 +84,15 @@ class StickerAdminStates(StatesGroup):
     AddingSticker = State()   # admin paketga stiker qo'shyapti
     CreatingPack = State()    # admin yangi paket nomini kiritmoqda
     AddingShared = State()    # admin umumiy kolleksiyaga stiker qo'shyapti
+
+
+STICKER_CATEGORIES = {
+    "love": "❤️ Sevgi",
+    "funny": "😂 Kulgili",
+    "money": "💸 Pul va omad",
+    "mood": "🌈 Yaxshi kayfiyat",
+    "top": "🏆 Eng sara",
+}
 
 
 def _lang(user_id) -> str:
@@ -156,25 +116,16 @@ async def stickers_menu(message: Message, state: FSMContext):
 async def _show_stickers_main(message, user_id: int):
     language = _lang(user_id)
     packs = db.get_sticker_packs()
-    shared_count = db.count_shared_stickers()
 
     markup = InlineKeyboardBuilder()
-    markup.row(icon_button(
-        styled_text("stickers", f"Stikerlar ({shared_count})"),
-        callback_data="st_shared",
-        style_key="stickers",
-    ))
     if packs:
         markup.row(icon_button(
-            styled_text("packs", f"Bot paketlari ({len(packs)})"),
+            styled_text("packs", f"Mavzular va stikerlar ({len(packs)} paket)"),
             callback_data="stpack_list",
             style_key="packs",
         ))
-    markup.row(icon_button(
-        styled_text("trend", "Telegram trend paketlari"),
-        callback_data="stpack_static",
-        style_key="trend",
-    ))
+    else:
+        markup.row(InlineKeyboardButton(text="📦 Stikerlar tez orada qo'shiladi", callback_data="stpack_list"))
     markup.row(icon_button(
         "♻️ Orqaga" if language == "uz" else "♻️ Back",
         callback_data="back_to_menu",
@@ -184,13 +135,13 @@ async def _show_stickers_main(message, user_id: int):
     is_admin = user_id in ADMINS
     text = (
         "🔥 <b>Stikerlar</b>\n\n"
-        f"⭐ <b>Stikerlar</b> - tanlangan kolleksiya ({shared_count} ta) - "
-        "stikerni bosing, darhol yuboriladi\n"
-        "📦 <b>Bot paketlari</b> - paket ichidan tanlab yuborish\n"
-        "🌍 <b>Telegram trend paketlari</b> - butun paketni BIR BOSISHDA o'rnatish linklari\n"
+        "📦 <b>Mavzular bo'yicha tanlangan stikerlar</b>\n"
+        "❤️ Sevgi · 😂 Kulgili · 💸 Pul va omad · 🌈 Yaxshi kayfiyat · 🏆 Eng sara\n"
+        "Premium paketlar boshqalarga 10 ⭐, adminlarga bepul.\n"
     )
     if is_admin:
-        text += "\n👑 <i>Admin: ⭐ Stikerlar ichida ➕ qo'shish / 🗑 o'chirish tugmalari bor</i>"
+        text += ("\n👑 <i>Admin: yangi bo'lim/paket yaratish: "
+                 "<code>/stpack love premium Sevgi stikerlari</code></i>")
     if isinstance(message, CallbackQuery):
         try:
             await message.message.delete()
@@ -206,14 +157,14 @@ async def _show_stickers_main(message, user_id: int):
 
 @dp.callback_query(F.data == "stpack_list")
 async def sticker_packs_list(callback: CallbackQuery):
-    language = _lang(callback.from_user.id)
-    packs = db.get_sticker_packs()
-
     markup = InlineKeyboardBuilder()
-    for pack_id, title, count in packs:
+    for category, label in STICKER_CATEGORIES.items():
+        packs = db.get_sticker_packs_by_category(category)
+        count = sum(row[2] for row in packs)
+        suffix = f" ({len(packs)} paket · {count} stiker)" if packs else ""
         markup.row(InlineKeyboardButton(
-            text=f"{title} ({count} ta)",
-            callback_data=f"stpk_{pack_id}"
+            text=f"{label}{suffix}",
+            callback_data=f"stcat_{category}"
         ))
     markup.row(icon_button("♻️ Orqaga", callback_data="st_menu", style_key="back"))
 
@@ -232,6 +183,23 @@ async def sticker_packs_list(callback: CallbackQuery):
     await callback.answer()
 
 
+@dp.callback_query(F.data.startswith("stcat_"))
+async def sticker_category(callback: CallbackQuery):
+    category = callback.data.removeprefix("stcat_")
+    packs = db.get_sticker_packs_by_category(category)
+    markup = InlineKeyboardBuilder()
+    from data import paywall
+    for pack_id, title, count, is_premium in packs:
+        crown = "👑 " if is_premium else ""
+        lock = " · 10 ⭐" if is_premium and not paywall.has(callback.from_user.id, "stickers_all") else ""
+        markup.row(InlineKeyboardButton(text=f"{crown}{title} ({count} ta){lock}", callback_data=f"stpk_{pack_id}"))
+    markup.row(icon_button("♻️ Orqaga", callback_data="stpack_list", style_key="back"))
+    label = STICKER_CATEGORIES.get(category, "Stikerlar")
+    await callback.message.edit_text(f"<b>{html.escape(label)}</b>\n\nPaketni tanlang:",
+                                     parse_mode="HTML", reply_markup=markup.as_markup())
+    await callback.answer()
+
+
 @dp.callback_query(F.data == "st_menu")
 async def stickers_main_callback(callback: CallbackQuery):
     await _show_stickers_main(callback, callback.from_user.id)
@@ -241,10 +209,19 @@ async def stickers_main_callback(callback: CallbackQuery):
 async def open_sticker_pack(callback: CallbackQuery, state: FSMContext):
     await state.clear()
     pack_id = int(callback.data.replace("stpk_", ""))
+    pack = db.get_sticker_pack(pack_id)
+    if not pack:
+        return await callback.answer("❌ Paket topilmadi", show_alert=True)
+    from data import paywall
+    if pack[3] and not paywall.has(callback.from_user.id, "stickers_all"):
+        await callback.answer()
+        return await callback.message.edit_text(
+            paywall.offer_text("stickers_all", "👑 Premium stikerlar to'plami. Barcha premium paketlar bir marta ochiladi.\n"),
+            reply_markup=paywall.offer_kb("stickers_all", f"stcat_{pack[2]}"))
     language = _lang(callback.from_user.id)
     stickers = db.get_pack_stickers(pack_id)
 
-    if not stickers:
+    if not stickers and callback.from_user.id not in ADMINS:
         await callback.answer("❌ Bu paketda hozircha stiker yo'q", show_alert=True)
         return
 
@@ -252,15 +229,12 @@ async def open_sticker_pack(callback: CallbackQuery, state: FSMContext):
     for idx, (row_id, file_id, title) in enumerate(stickers[:30], 1):
         label = title if title else f"Stiker #{idx}"
         markup.row(InlineKeyboardButton(text=f"💫 {label}", callback_data=f"stsendpk_{row_id}"))
-    markup.row(icon_button(
-        styled_text("add", "Stiker qo'shish") if callback.from_user.id in ADMINS else "👤 Admin uchun",
-        callback_data=f"staddpk_{pack_id}",
-        style_key="add",
-    ))
+    if callback.from_user.id in ADMINS:
+        markup.row(icon_button(styled_text("add", "Stiker qo'shish"),
+                               callback_data=f"staddpk_{pack_id}", style_key="add"))
     markup.row(icon_button("♻️ Orqaga", callback_data="stpack_list", style_key="back"))
 
-    title_row = db.get_sticker_packs()
-    pack_title = next((t for pid, t, c in title_row if pid == pack_id), "Paket")
+    pack_title = pack[1]
 
     try:
         await callback.message.edit_text(
@@ -287,6 +261,13 @@ async def send_pack_sticker(callback: CallbackQuery):
         await callback.answer("❌ Stiker topilmadi", show_alert=True)
         return
     pack_id, file_id, title = row
+    from data import paywall
+    pack = db.get_sticker_pack(pack_id)
+    if pack and pack[3] and not paywall.has(callback.from_user.id, "stickers_all"):
+        await callback.answer()
+        return await callback.message.edit_text(
+            paywall.offer_text("stickers_all", "👑 Premium stikerlar to'plami. Barcha premium paketlar bir marta ochiladi.\n"),
+            reply_markup=paywall.offer_kb("stickers_all", f"stcat_{pack[2]}"))
     try:
         await bot.send_sticker(chat_id=callback.from_user.id, sticker=file_id)
         await callback.answer("✅ Yuborildi! Add to Favorites qiling 💡")
@@ -302,11 +283,15 @@ async def admin_list_packs(message: Message, state: FSMContext):
     await state.clear()
     packs = db.get_sticker_packs()
     if not packs:
-        await message.answer("Paketlar yo'q. Yaratish: /stpack Nomi")
+        await message.answer("Paketlar yo'q. Masalan: /stpack love premium Sevgi stikerlari")
         return
-    text = "📦 <b>Paketlar:</b>\n\n" + "\n".join(
-        f"{pid}. <b>{html.escape(str(title))}</b> ({count} ta)" for pid, title, count in packs
-    )
+    lines = []
+    for pid, title, count in packs:
+        pack = db.get_sticker_pack(pid)
+        category = STICKER_CATEGORIES.get(pack[2], "Stikerlar") if pack else "Stikerlar"
+        premium = " · 👑 Premium (10 ⭐)" if pack and pack[3] else " · Bepul"
+        lines.append(f"{pid}. <b>{html.escape(str(title))}</b> — {category}{premium} ({count} ta)")
+    text = "📦 <b>Paketlar:</b>\n\n" + "\n".join(lines)
     text += "\n\nO'chirish: /stdelpack <id>"
     await message.answer(text, parse_mode="HTML")
 
@@ -326,15 +311,25 @@ async def admin_delete_pack(message: Message, state: FSMContext):
 @dp.message(F.text.startswith("/stpack "), IsBotAdminFilter(ADMINS), StateFilter("*"))
 async def admin_create_pack(message: Message, state: FSMContext):
     await state.clear()
-    title = message.text.replace("/stpack ", "", 1).strip()
-    if not title:
-        await message.answer("Foydalanish: /stpack Paket nomi")
+    args = message.text.split(maxsplit=3)
+    if (len(args) < 3 or args[1] not in STICKER_CATEGORIES
+            or args[2].lower() not in {"premium", "free"}):
+        await message.answer(
+            "Foydalanish: <code>/stpack love premium Sevgi stikerlari</code>\n"
+            "Bo'limlar: love, funny, money, mood, top. Uchinchi so'z premium yoki free bo'lsin.",
+            parse_mode="HTML")
         return
-    db.add_sticker_pack(title, message.from_user.id)
+    category = args[1]
+    is_premium = args[2].lower() == "premium"
+    title = args[3].strip() if len(args) > 3 else ""
+    if not title:
+        await message.answer("Paket nomini ham yozing. Masalan: /stpack love premium Sevgi stikerlari")
+        return
+    db.add_sticker_pack(title, message.from_user.id, category, is_premium)
     packs = db.get_sticker_packs()
     new_id = packs[-1][0] if packs else None
     await message.answer(
-        f"✅ Paket yaratildi: <b>{html.escape(title)}</b> (id: {new_id})\n\n"
+        f"✅ {'👑 Premium' if is_premium else '📦 Bepul'} paket yaratildi: <b>{html.escape(title)}</b> (id: {new_id})\n\n"
         f"Stiker qo'shish: <code>/stadd {new_id}</code>",
         parse_mode="HTML"
     )

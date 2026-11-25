@@ -168,10 +168,18 @@ class Database:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL,
             created_by INTEGER,
-            created_at REAL
+            created_at REAL,
+            category TEXT NOT NULL DEFAULT 'top',
+            is_premium INTEGER NOT NULL DEFAULT 0
         );
         """
         self.execute(sql, commit=True)
+        # Mavjud bazalarga yangi ustunlarni xavfsiz qo'shish.
+        columns = {row[1] for row in self.execute("PRAGMA table_info(StickerPacks)", fetchall=True)}
+        if "category" not in columns:
+            self.execute("ALTER TABLE StickerPacks ADD COLUMN category TEXT NOT NULL DEFAULT 'top'", commit=True)
+        if "is_premium" not in columns:
+            self.execute("ALTER TABLE StickerPacks ADD COLUMN is_premium INTEGER NOT NULL DEFAULT 0", commit=True)
         sql2 = """
         CREATE TABLE IF NOT EXISTS PackStickers(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -183,9 +191,9 @@ class Database:
         """
         self.execute(sql2, commit=True)
 
-    def add_sticker_pack(self, title: str, created_by: int):
-        sql = "INSERT INTO StickerPacks(title, created_by, created_at) VALUES(?, ?, ?)"
-        self.execute(sql, parameters=(title, created_by, time.time()), commit=True)
+    def add_sticker_pack(self, title: str, created_by: int, category: str = "top", is_premium: bool = False):
+        sql = "INSERT INTO StickerPacks(title, created_by, created_at, category, is_premium) VALUES(?, ?, ?, ?, ?)"
+        self.execute(sql, parameters=(title, created_by, time.time(), category, int(is_premium)), commit=True)
 
     def get_sticker_packs(self):
         sql = """
@@ -194,6 +202,16 @@ class Database:
         GROUP BY p.id ORDER BY p.id;
         """
         return self.execute(sql, fetchall=True)
+
+    def get_sticker_packs_by_category(self, category: str):
+        sql = """SELECT p.id, p.title, COUNT(s.id), p.is_premium FROM StickerPacks p
+                 LEFT JOIN PackStickers s ON s.pack_id = p.id WHERE p.category = ?
+                 GROUP BY p.id ORDER BY p.id"""
+        return self.execute(sql, parameters=(category,), fetchall=True)
+
+    def get_sticker_pack(self, pack_id: int):
+        return self.execute("SELECT id, title, category, is_premium FROM StickerPacks WHERE id = ?",
+                            parameters=(pack_id,), fetchone=True)
 
     def delete_sticker_pack(self, pack_id: int):
         self.execute("DELETE FROM PackStickers WHERE pack_id = ?", parameters=(pack_id,), commit=True)

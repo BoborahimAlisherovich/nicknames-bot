@@ -2,14 +2,14 @@
 
 - Bir marta to'langach, funksiya o'sha foydalanuvchi uchun DOIMIY ochiladi.
 - Ba'zi funksiyalarda bepul limit bor (masalan AI Studio: 3 ta so'rov).
-- ADMIN_FREE = False — to'lov HAMMA uchun majburiy (admin ham sinab ko'rishi uchun).
+- Adminlar stikerlar premium bo'limidan bepul foydalanadi.
 Narx va limitlarni shu fayldan o'zgartiring.
 """
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, LabeledPrice
 
 from loader import ADMINS, bot, db
 
-ADMIN_FREE = False
+ADMIN_FREE_ITEMS = {"stickers_all"}
 
 # kalit: (narx ⭐, sarlavha, tavsif)
 ITEMS = {
@@ -42,7 +42,7 @@ def _ensure():
 
 
 def has(user_id: int, item: str) -> bool:
-    if ADMIN_FREE and user_id in ADMINS:
+    if item in ADMIN_FREE_ITEMS and user_id in ADMINS:
         return True
     _ensure()
     return bool(db.execute("SELECT 1 FROM Unlocks WHERE user_id=? AND item=?", (user_id, item), fetchone=True))

@@ -33,8 +33,9 @@ async def start_command(message: Message, state: FSMContext):
             await state.update_data(anon_token=token, reveal_identity=reveal_identity)
             if reveal_identity:
                 await message.answer(
-                    "⚠️ <b>Bu xabar anonim bo'lmaydi.</b> Qabul qiluvchi Telegram profilingizni ko'ra oladi.\n\n"
-                    "Davom etsangiz, profilingizni ko'rsatishga rozilik bildirgan bo'lasiz. Xabaringizni yuboring:",
+                    "🕵️ <b>Siz anonim xabar yuboryapsiz.</b> Xabar matni anonim qoladi, lekin qabul qiluvchi "
+                    "«Yuboruvchini ko'rish» tugmasini bosib profilingizni ko'ra oladi.\n\n"
+                    "Xabar yuborsangiz, bunga rozilik bildirgan bo'lasiz. Xabaringizni yuboring:",
                     parse_mode="HTML")
             else:
                 await message.answer("🕵️ Anonim xabaringizni yuboring:\n\n📝 Marhamat, maxfiy xabaringizni yozib yuboring:")

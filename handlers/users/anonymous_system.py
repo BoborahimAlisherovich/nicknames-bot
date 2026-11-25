@@ -97,19 +97,19 @@ async def anonymous_menu_handler(message: Message, state: FSMContext):
 
     text = (
         "🕵️ <b>Anonim xabarlar</b>\n\n"
-        "1️⃣ Anonim havolani ulashing — yuboruvchining kimligi yashirin qoladi.\n"
-        "2️⃣ Yuboruvchini ko'rish havolasini ulashsangiz, xabar yozuvchi oldindan ogohlantiriladi va rozilik bersa profili ko'rinadi.\n"
+        "1️⃣ To'liq anonim linkni ulashing — yuboruvchining profili ko'rinmaydi.\n"
+        "2️⃣ Ikkinchi link ham anonim xabar uchun; xabar yozuvchi ogohlantiriladi, rozilik bersa profilini ko'rishingiz mumkin.\n"
         "3️⃣ Kelgan xabarlarga shu yerda javob berishingiz mumkin.\n\n"
         f"📊 Sizga kelgan xabarlar: <b>{count}</b>\n\n"
-        f"🕵️ Anonim havola:\n<code>{html.escape(link)}</code>\n\n"
-        f"👤 Yuboruvchini ko'rish havolasi:\n<code>{html.escape(known_link)}</code>"
+        f"🔒 To'liq anonim link:\n<code>{html.escape(link)}</code>\n\n"
+        f"🕵️ Anonim xabar linki (profil ko'rinishi mumkin):\n<code>{html.escape(known_link)}</code>"
     )
     share = f"https://t.me/share/url?url={quote(link)}&text={quote('🕵️ Menga anonim xabar yozing!')}"
     back_text = texts.get(language, {}).get("back_button", "♻️ Orqaga")
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📋 Nusxalash", copy_text=CopyTextButton(text=link), style="success"),
+        [InlineKeyboardButton(text="📋 To'liq anonim link", copy_text=CopyTextButton(text=link), style="success"),
          InlineKeyboardButton(text="🔗 Ulashish", url=share, style="primary")],
-        [InlineKeyboardButton(text="📋 Yuboruvchili linkni nusxalash",
+        [InlineKeyboardButton(text="📋 Profil ko'rinishi mumkin bo'lgan anonim link",
                               copy_text=CopyTextButton(text=known_link), style="primary")],
         [InlineKeyboardButton(text=back_text, callback_data="back_to_menu", style="danger")],
     ])
@@ -133,12 +133,12 @@ async def handle_anon_message_delivery(message: Message, state: FSMContext):
 
     msg_id = db.add_anon_message(message.from_user.id, target_id, identity_revealed=reveal_identity)
     try:
-        notice = ("📨 <b>Sizga yangi xabar keldi — yuboruvchi profilini ko'rishga rozilik bergan:</b>"
+        notice = ("📨 <b>Sizga yangi anonim xabar keldi. Yuboruvchi profilini ko'rishga rozilik bergan:</b>"
                   if reveal_identity else "📨 <b>Sizga yangi anonim xabar keldi:</b>")
         await message.bot.send_message(target_id, notice)
         await message.copy_to(chat_id=target_id, reply_markup=reply_kb(msg_id))
         if reveal_identity:
-            await message.answer("✅ Xabar yuborildi. Qabul qiluvchi profilingizni ko'ra oladi.\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
+            await message.answer("✅ Anonim xabaringiz yuborildi. Qabul qiluvchi profilingizni ko'rishi mumkin.\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
         else:
             await message.answer("✅ Xabar anonim yuborildi!\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
     except Exception as e:

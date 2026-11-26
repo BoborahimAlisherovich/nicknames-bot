@@ -33,8 +33,8 @@ async def start_command(message: Message, state: FSMContext):
             await state.update_data(anon_token=token, reveal_identity=reveal_identity)
             if reveal_identity:
                 await message.answer(
-                    "⚠️ <b>Bu xabar anonim emas.</b> Qabul qiluvchi profilingizni «Yuboruvchini ko'rish» tugmasi orqali ko'ra oladi.\n\n"
-                    "Xabaringizni yuborsangiz, rozilik bergan bo'lasiz. Xabarni yozib yuboring:",
+                    "⚠️ <b>Bu linkdagi xabar anonim emas.</b> Qabul qiluvchi profilingizni ko'ra oladi.\n\n"
+                    "Xabaringizni yozib yuboring:",
                     parse_mode="HTML")
             else:
                 await message.answer("🕵️ Anonim xabaringizni yuboring.\n\n📝 Xabaringizni yozib yuboring:")

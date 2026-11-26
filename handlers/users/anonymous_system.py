@@ -98,7 +98,6 @@ async def anonymous_menu_handler(message: Message, state: FSMContext):
     text = (
         "🕵️ <b>Anonim xabarlar</b>\n\n"
         "1️⃣ Anonim linkni ulashing — yuboruvchining profili ko'rinmaydi.\n"
-        "2️⃣ «Foydalanuvchini ko'rish» linkida yozgan odamga xabari anonim emasligi aytiladi. Rozilik bersa, profilini ko'rasiz.\n"
         "3️⃣ Kelgan xabarlarga shu yerda javob berishingiz mumkin.\n\n"
         f"📊 Sizga kelgan xabarlar: <b>{count}</b>\n\n"
         f"🔒 Anonim link:\n<code>{html.escape(link)}</code>\n\n"
@@ -138,7 +137,7 @@ async def handle_anon_message_delivery(message: Message, state: FSMContext):
         await message.bot.send_message(target_id, notice)
         await message.copy_to(chat_id=target_id, reply_markup=reply_kb(msg_id))
         if reveal_identity:
-            await message.answer("✅ Xabaringiz yuborildi. Qabul qiluvchi profilingizni ko'ra oladi.\n\n✍️ Yana yozishingiz mumkin.")
+            await message.answer("✅ Xabaringiz yuborildi.\n✍️ Yana yozishingiz mumkin.")
         else:
             await message.answer("✅ Anonim xabaringiz yuborildi!\n\n✍️ Yana anonim xabar yuborish uchun xabaringizni yozing.")
     except Exception as e:

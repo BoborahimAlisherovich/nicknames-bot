@@ -134,7 +134,7 @@ async def handle_anon_message_delivery(message: Message, state: FSMContext):
     try:
         await message.bot.send_message(target_id, "📨 <b>Sizga yangi anonim xabar keldi:</b>")
         await message.copy_to(chat_id=target_id, reply_markup=reply_kb(msg_id))
-        await message.answer("✅ Anonim xabaringiz yuborildi!\n\n✍️ Yana yozishingiz mumkin yoki menyudan chiqing.")
+        await message.answer("✅ Anonim xabaringiz yuborildi!\n\n✍️ Yana anonim xabar yuborish uchun xabaringizni yozing.")
     except Exception as e:
         log.warning("Anonim xabar yuborilmadi (%s): %s", target_id, e)
         await state.clear()

@@ -30,7 +30,7 @@ async def start_command(message: Message, state: FSMContext):
                 db.add_user(full_name=message.from_user.full_name, telegram_id=message.from_user.id, language="uz")
             await state.set_state(AnonimStates.AnonimXabarYuborish)
             await state.update_data(anon_token=token)
-            await message.answer("🕵️ Anonim xabaringizni yuboring:\n\n📝 Marhamat, maxfiy xabaringizni yozib yuboring:")
+            await message.answer("🕵️ Anonim xabaringizni yuboring.\n\n📝 Xabaringizni yozib yuboring:")
             return
         else:
             await message.answer("❌ Noto'g'ri yoki tugagan anonim havola.")

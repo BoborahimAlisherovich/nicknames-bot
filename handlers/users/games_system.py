@@ -7,7 +7,10 @@ import json
 import logging
 import os
 import random
+<<<<<<< HEAD
 import re
+=======
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 from aiogram import F
 from aiogram.filters import StateFilter
@@ -27,6 +30,7 @@ with open(_PATH, encoding="utf-8") as f:
 
 CATEGORIES = sorted({g["category"] for g in GAMES}, key=lambda c: [g["category"] for g in GAMES].index(c))
 
+<<<<<<< HEAD
 # --- Custom emoji ID lar (matn uchun) ---
 E_GAME = "5467583879948803288"
 E_NOTE = "5217682607990418294"
@@ -81,6 +85,8 @@ def _plain(text: str) -> str:
     """Tugma matnidan boshidagi emojini olib tashlaydi."""
     return re.sub(r"^[^\w]+", "", text).strip()
 
+=======
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 def _lang(user_id: int) -> str:
     user = db.select_user_by_id(telegram_id=user_id)
@@ -98,6 +104,7 @@ def card(pos: int, cat: int, lang: str):
     ids = _ids(cat)
     pos %= len(ids)
     g = GAMES[ids[pos]]
+<<<<<<< HEAD
 
     cat_emoji, cat_name = _split_cat(g["category"])
     if cat_emoji in CAT_EMOJI_IDS:
@@ -126,12 +133,28 @@ def card(pos: int, cat: int, lang: str):
            icon_custom_emoji_id=BTN_CATS)],
         [b(text=back_text, callback_data="back_to_menu", style="danger",
            icon_custom_emoji_id=BTN_BACK)],
+=======
+    caption = (f"🎮 <b>{html.escape(g['name'])}</b>\n\n"
+               f"📝 {html.escape(g['description'])}\n\n"
+               f"📂 {html.escape(g['category'])}\n"
+               f"📄 {pos + 1}/{len(ids)}\n\n"
+               "📱 Telegram ichida ochiladi — yuklab olish shart emas!")
+    b = InlineKeyboardButton
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [b(text="▶️ O'ynash", web_app=WebAppInfo(url=g["url"]), style="success")],
+        [b(text="⬅️", callback_data=f"gm:{cat}:{pos - 1}", style="primary"),
+         b(text="🎲 Tasodifiy", callback_data=f"gm:{cat}:r"),
+         b(text="➡️", callback_data=f"gm:{cat}:{pos + 1}", style="primary")],
+        [b(text="📂 Kategoriyalar", callback_data="gm:cats")],
+        [b(text=texts.get(lang, {}).get("back_button", "♻️ Asosiy menyu"), callback_data="back_to_menu", style="danger")],
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     ])
     return g["image"], caption, kb
 
 
 def cats_kb():
     b = InlineKeyboardButton
+<<<<<<< HEAD
     rows = [[b(text=f"Barchasi ({len(GAMES)})", callback_data="gm:-1:0",
                style="success", icon_custom_emoji_id=E_ALL)]]
     pair = []
@@ -144,6 +167,12 @@ def cats_kb():
         else:
             btn = b(text=f"{c} ({len(_ids(i))})", callback_data=f"gm:{i}:0", style="primary")
         pair.append(btn)
+=======
+    rows = [[b(text=f"🌐 Barchasi ({len(GAMES)})", callback_data="gm:-1:0", style="success")]]
+    pair = []
+    for i, c in enumerate(CATEGORIES):
+        pair.append(b(text=f"{c} ({len(_ids(i))})", callback_data=f"gm:{i}:0", style="primary"))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
         if len(pair) == 2:
             rows.append(pair)
             pair = []
@@ -152,7 +181,11 @@ def cats_kb():
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+<<<<<<< HEAD
 @dp.message(F.text.in_(["🎮 O'yinlar", "🎮 Games", "🎮 Игры", "O'yinlar", "Games", "Игры"]), StateFilter("*"))
+=======
+@dp.message(F.text.in_(["🎮 O'yinlar", "🎮 Games", "🎮 Игры"]), StateFilter("*"))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 async def games_menu_handler(message: Message, state: FSMContext):
     await state.clear()
     photo, caption, kb = card(0, -1, _lang(message.from_user.id))
@@ -165,10 +198,14 @@ async def games_menu_handler(message: Message, state: FSMContext):
 
 @dp.callback_query(F.data == "gm:cats")
 async def games_categories(c: CallbackQuery):
+<<<<<<< HEAD
     await c.message.answer(
         f"{_tg(E_CATS_TITLE, '📂')} <b>Kategoriyani tanlang:</b>",
         reply_markup=cats_kb(),
     )
+=======
+    await c.message.answer("📂 <b>Kategoriyani tanlang:</b>", reply_markup=cats_kb())
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     await c.answer()
 
 
@@ -194,4 +231,8 @@ async def games_nav(c: CallbackQuery, state: FSMContext):
         try:
             await c.message.delete()
         except Exception:
+<<<<<<< HEAD
             pass
+=======
+            pass
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4

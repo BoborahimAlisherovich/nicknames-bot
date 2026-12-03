@@ -74,6 +74,7 @@ def consume(user_id: int, counter: str):
                "ON CONFLICT(user_id, counter) DO UPDATE SET used = used + 1", (user_id, counter), commit=True)
 
 
+<<<<<<< HEAD
 def _tge(eid: str, emo: str) -> str:
     return f"<tg-emoji emoji-id='{eid}'>{emo}</tg-emoji>"
 
@@ -89,17 +90,29 @@ def offer_kb(item: str, back_cb: str) -> InlineKeyboardMarkup:
                               style="success", icon_custom_emoji_id=STAR_ID)],
         [InlineKeyboardButton(text="Orqaga", callback_data=back_cb,
                               style="danger", icon_custom_emoji_id="6039539366177541657")],
+=======
+def offer_kb(item: str, back_cb: str) -> InlineKeyboardMarkup:
+    price = ITEMS[item][0]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"⭐ {price} Stars bilan ochish", callback_data=f"unlock:{item}", style="success")],
+        [InlineKeyboardButton(text="⬅️ Orqaga", callback_data=back_cb, style="danger")],
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     ])
 
 
 def offer_text(item: str, extra: str = "") -> str:
     price, title, desc = ITEMS[item]
+<<<<<<< HEAD
     emo, _, name = title.replace("\ufe0f", "").partition(" ")
     head = f"{_tge(TITLE_ICONS[emo], emo)} <b>{name}</b>" if emo in TITLE_ICONS else f"<b>{title}</b>"
     extra = extra.replace("🆓", _tge("5316902932417885675", "🆓"))
     return (f"{_tge('5332785648464047760', '🔒')} {head}\n\n{desc} — doimiy ochiladi.\n"
             f"{extra}\n{_tge('5474681596873316918', '💰')} Narxi: <b>{price}</b> "
             f"{_tge(STAR_ID, '⭐')} (bir martalik to'lov)\n"
+=======
+    return (f"🔒 <b>{title}</b>\n\n{desc} — doimiy ochiladi.\n"
+            f"{extra}\n💰 Narxi: <b>{price} ⭐</b> (bir martalik to'lov)\n"
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
             "To'lovdan so'ng darhol ochiladi.")
 
 

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import random
 
 REACTIONS = [
@@ -12,3 +13,19 @@ REACTIONS = [
 
 def get_random_reaction():
     return random.choice(REACTIONS)
+=======
+import random
+
+REACTIONS = [
+    "🔥", "💯", "👑", "💎", "⭐", "✨", "💫", "🎯",
+    "❤️", "💕", "💗", "💖", "💘", "💝", "💟", "🖤",
+    "😍", "🤩", "😎", "🔥", "💪", "👏", "🙌", "🎉",
+    "⚡", "💥", "🌟", "🌈", "🌊", "🔥", "💨", "🌀",
+    "🏆", "🥇", "🎮", "🎵", "🎸", "🎤", "💃", "🕺",
+    "👊", "🤜", "🤛", "💀", "☠️", "👽", "🤖", "👾",
+]
+
+
+def get_random_reaction():
+    return random.choice(REACTIONS)
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4

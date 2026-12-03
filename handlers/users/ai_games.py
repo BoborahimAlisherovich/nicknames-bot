@@ -4,7 +4,10 @@ Har bir to'g'ri javob ochko beradi — 🏆 Reyting bo'limida eng yaxshilar ko'r
 """
 import html
 import random
+<<<<<<< HEAD
 import re
+=======
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 import time
 
 from aiogram import F
@@ -20,6 +23,7 @@ class G(StatesGroup):
     translate = State()
 
 
+<<<<<<< HEAD
 # Tugmalardagi premium ikonkalar (matn boshidagi emoji -> ikonka)
 PREMIUM = {
     "⚡": "5300897857048454230", "🇬🇧": "5202196682497859879", "🤖": "5255883984151276991",
@@ -61,6 +65,10 @@ def b(text, cb, style=None):
             kw["icon_custom_emoji_id"] = eid
             break
     return InlineKeyboardButton(text=text, callback_data=cb, **kw)
+=======
+def b(text, cb, style=None):
+    return InlineKeyboardButton(text=text, callback_data=cb, **({"style": style} if style else {}))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 def kb(*rows):
@@ -100,6 +108,7 @@ async def leaderboard(c: CallbackQuery):
     _ensure()
     rows = db.execute("SELECT user_id, name, points FROM GameScores ORDER BY points DESC LIMIT 10", fetchall=True) or []
     me = db.execute("SELECT points FROM GameScores WHERE user_id=?", (c.from_user.id,), fetchone=True)
+<<<<<<< HEAD
     medals = [
         "<tg-emoji emoji-id='5299030912074294196'>🥇</tg-emoji>",
         "<tg-emoji emoji-id='5300766048797106237'>🥈</tg-emoji>",
@@ -109,6 +118,12 @@ async def leaderboard(c: CallbackQuery):
     text = ("<tg-emoji emoji-id='5273899469287465771'>🏆</tg-emoji> <b>Reyting — TOP 10</b>\n\n"
             + ("\n".join(lines) or "Hali hech kim ochko yig'magan")
             + f"\n\n<tg-emoji emoji-id='5471901288448924312'>⭐️</tg-emoji> Sizning ochkongiz: <b>{me[0] if me else 0}</b>")
+=======
+    medals = ["🥇", "🥈", "🥉"] + [f"{i}." for i in range(4, 11)]
+    lines = [f"{medals[i]} {html.escape(n or 'O‘yinchi')} — <b>{p}</b>" for i, (_, n, p) in enumerate(rows)]
+    text = "🏆 <b>Reyting — TOP 10</b>\n\n" + ("\n".join(lines) or "Hali hech kim ochko yig'magan") + \
+           f"\n\n⭐ Sizning ochkongiz: <b>{me[0] if me else 0}</b>"
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     await c.message.answer(text, reply_markup=kb([HOME]))
     await c.answer()
 
@@ -173,7 +188,11 @@ def make_q(level: str):
 
 @dp.callback_query(F.data == "ag:math")
 async def math_menu(c: CallbackQuery):
+<<<<<<< HEAD
     await c.message.answer(f"{E_BOLT} <b>Tezkor matematika</b>\n\n10 ta misol. Qancha tez va to'g'ri yechsangiz, "
+=======
+    await c.message.answer("⚡ <b>Tezkor matematika</b>\n\n10 ta misol. Qancha tez va to'g'ri yechsangiz, "
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
                            "shuncha ko'p ochko! Darajani tanlang:",
                            reply_markup=kb([b(v[0], f"ag:m:{k}", "primary") for k, v in LEVELS.items()], [HOME]))
     await c.answer()
@@ -185,7 +204,11 @@ async def math_start(c: CallbackQuery, state: FSMContext):
     q, a = make_q(level)
     await state.set_state(G.math)
     await state.update_data(level=level, i=1, right=0, a=a, t0=time.time(), qt=time.time())
+<<<<<<< HEAD
     await c.message.answer(f"{E_BOLT} 1/{ROUND}:  <b>{q} = ?</b>")
+=======
+    await c.message.answer(f"⚡ 1/{ROUND}:  <b>{q} = ?</b>")
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     await c.answer()
 
 
@@ -198,18 +221,30 @@ async def math_answer(m: Message, state: FSMContext):
         return await m.answer("🔢 Faqat son yozing")
     fast = time.time() - d["qt"] < 5
     right = d["right"] + ok
+<<<<<<< HEAD
     mark = (E_OK + (f" {E_BOLT}" if fast else "")) if ok else f"{E_NO} ({d['a']})"
+=======
+    mark = ("✅" + (" ⚡" if fast else "")) if ok else f"❌ ({d['a']})"
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     if d["i"] >= ROUND:
         await state.clear()
         total = time.time() - d["t0"]
         pts = right * int(d["level"]) * (2 if total < ROUND * 5 else 1)
         allp = add_points(m.from_user, pts)
         return await m.answer(f"{mark}\n\n🏁 <b>Natija:</b> {right}/{ROUND} to'g'ri\n⏱ Vaqt: {total:.1f} s\n"
+<<<<<<< HEAD
                               f"{E_STAR} +{pts} ochko (jami {allp})",
                               reply_markup=kb([b("🔁 Yana", f"ag:m:{d['level']}", "success"), b("🏆 Reyting", "ag:top", "primary")], [HOME]))
     q, a = make_q(d["level"])
     await state.update_data(i=d["i"] + 1, right=right, a=a, qt=time.time())
     await m.answer(f"{mark}\n\n{E_BOLT} {d['i'] + 1}/{ROUND}:  <b>{q} = ?</b>")
+=======
+                              f"⭐ +{pts} ochko (jami {allp})",
+                              reply_markup=kb([b("🔁 Yana", f"ag:m:{d['level']}", "success"), b("🏆 Reyting", "ag:top", "primary")], [HOME]))
+    q, a = make_q(d["level"])
+    await state.update_data(i=d["i"] + 1, right=right, a=a, qt=time.time())
+    await m.answer(f"{mark}\n\n⚡ {d['i'] + 1}/{ROUND}:  <b>{q} = ?</b>")
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 # ------------------------------------------------------------------ 🇬🇧 Ingliz tili
@@ -230,7 +265,11 @@ WORDS = [("apple", "olma"), ("book", "kitob"), ("house", "uy"), ("water", "suv")
 @dp.callback_query(F.data == "ag:en")
 async def en_menu(c: CallbackQuery, state: FSMContext):
     await state.clear()
+<<<<<<< HEAD
     await c.message.answer(f"{E_GB} <b>Ingliz tili</b>\n\nO'ynab o'rganing — har to'g'ri javob ochko beradi!",
+=======
+    await c.message.answer("🇬🇧 <b>Ingliz tili</b>\n\nO'ynab o'rganing — har to'g'ri javob ochko beradi!",
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
                            reply_markup=kb([b("📚 So'z tarjimasi", "ag:enw", "primary"), b("🔁 Teskari (UZ→EN)", "ag:enr", "primary")],
                                            [b("🧠 AI grammatika testi", "ag:eng", "success")],
                                            [b("✍️ Gap tarjima (AI tekshiradi)", "ag:ent", "success")],
@@ -252,11 +291,17 @@ async def en_words(c: CallbackQuery, state: FSMContext):
     rev = c.data == "ag:enr"
     en, uz = w[0]
     if rev:
+<<<<<<< HEAD
         await _choice(c, state, f"«<b>{uz}</b>» inglizcha qanday?", [x[0] for x in w], en, c.data,
                       f"{E_REFRESH} <b>UZ → EN</b>")
     else:
         await _choice(c, state, f"«<b>{en}</b>» so'zining tarjimasi?", [x[1] for x in w], uz, c.data,
                       f"{E_BOOK} <b>So'z tarjimasi</b>")
+=======
+        await _choice(c, state, f"«<b>{uz}</b>» inglizcha qanday?", [x[0] for x in w], en, c.data, "🔁 <b>UZ → EN</b>")
+    else:
+        await _choice(c, state, f"«<b>{en}</b>» so'zining tarjimasi?", [x[1] for x in w], uz, c.data, "📚 <b>So'z tarjimasi</b>")
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.callback_query(F.data == "ag:eng")
@@ -275,7 +320,11 @@ async def en_grammar(c: CallbackQuery, state: FSMContext):
     q = q or random.choice([("She ___ to school every day.", ["goes", "go", "going", "gone"], "goes"),
                             ("I have ___ apple.", ["an", "a", "the", "-"], "an"),
                             ("They ___ football yesterday.", ["played", "play", "plays", "playing"], "played")])
+<<<<<<< HEAD
     await _choice(c, state, html.escape(q[0]), list(q[1]), q[2], "ag:eng", f"{E_BRAIN} <b>Grammatika</b>")
+=======
+    await _choice(c, state, html.escape(q[0]), list(q[1]), q[2], "ag:eng", "🧠 <b>Grammatika</b>")
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.callback_query(F.data.startswith("ag:ea:"))
@@ -287,8 +336,12 @@ async def en_answer(c: CallbackQuery, state: FSMContext):
         await c.message.edit_reply_markup(reply_markup=None)
     except Exception:
         pass
+<<<<<<< HEAD
     text = (f"{E_OK_EN} To'g'ri! +2 {E_STAR_EN} (jami {pts})" if ok
             else f"{E_NO} Noto'g'ri. To'g'ri javob: <b>{html.escape(d.get('en_right', ''))}</b>")
+=======
+    text = f"✅ To'g'ri! +2 ⭐ (jami {pts})" if ok else f"❌ Noto'g'ri. To'g'ri javob: <b>{html.escape(d.get('en_right', ''))}</b>"
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     await c.message.answer(text, reply_markup=kb([b("➡️ Keyingisi", d.get("en_next", "ag:en"), "success"),
                                                   b("🇬🇧 Menyu", "ag:en", "primary")]))
     await c.answer()
@@ -303,7 +356,11 @@ async def en_translate(c: CallbackQuery, state: FSMContext):
                              "Do'stim bilan bozorga bordik."])).strip().strip('"')
     await state.set_state(G.translate)
     await state.update_data(src=s)
+<<<<<<< HEAD
     await c.message.answer(f"{E_WRITE} <b>Inglizchaga tarjima qiling:</b>\n\n🇺🇿 {html.escape(s)}")
+=======
+    await c.message.answer(f"✍️ <b>Inglizchaga tarjima qiling:</b>\n\n🇺🇿 {html.escape(s)}")
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.message(G.translate, _not_menu)
@@ -318,10 +375,20 @@ async def en_translate_check(m: Message, state: FSMContext):
     if res:
         for line in res.splitlines():
             if line.upper().startswith("BALL"):
+<<<<<<< HEAD
+=======
+                import re
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
                 found = re.search(r"\d+", line.split(":", 1)[-1])
                 score = min(10, int(found.group())) if found else 0
     pts = add_points(m.from_user, score // 2) if score else None
     body = html.escape(res) if res else "⚠️ AI hozir tekshira olmadi."
+<<<<<<< HEAD
     extra = f"\n\n{E_STAR_EN} +{score // 2} ochko (jami {pts})" if pts else ""
     await m.answer(f"🧑‍🏫 <b>Natija</b>\n\n{body}{extra}",
                    reply_markup=kb([b("➡️ Yana gap", "ag:ent", "success"), b("🇬🇧 Menyu", "ag:en", "primary")]))
+=======
+    extra = f"\n\n⭐ +{score // 2} ochko (jami {pts})" if pts else ""
+    await m.answer(f"🧑‍🏫 <b>Natija</b>\n\n{body}{extra}",
+                   reply_markup=kb([b("➡️ Yana gap", "ag:ent", "success"), b("🇬🇧 Menyu", "ag:en", "primary")]))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4

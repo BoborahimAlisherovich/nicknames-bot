@@ -33,6 +33,7 @@ from data.buttons import icon_button, styled_text
 logger = logging.getLogger(__name__)
 texts = get_texts()
 
+<<<<<<< HEAD
 # ---------------- Premium emoji ID lar ----------------
 E_OK = "5262880537416054812"        # ✅ "Mavzular va stikerlar" tugmasi
 E_BACK = "5215540531706242540"      # ⬅️ Orqaga tugmalari
@@ -47,6 +48,8 @@ CATEGORY_UI = {
     "top": ("Eng sara", "🏆", "5301230519445398206"),
 }
 
+=======
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 # Tekshirilgan (real mavjud) Telegram paketlari - static ro'yxat
 # Mashhur Telegram paketlari (nomzodlar). Bot ishga tushganda har biri
 # getStickerSet bilan TEKSHIRILADI - mavjud bo'lmaganlari ro'yxatga chiqmaydi.
@@ -202,6 +205,7 @@ def _lang(user_id) -> str:
     return user[2] if user else "uz"
 
 
+<<<<<<< HEAD
 def _back_button(callback_data: str, user_id: int = 0) -> InlineKeyboardButton:
     """Premium ⬅️ emojili "Orqaga" tugmasi (emoji tugma matnida emas, icon sifatida chiqadi)."""
     language = _lang(user_id) if user_id else "uz"
@@ -221,6 +225,16 @@ def _back_btn(callback_target: str, language: str):
 
 
 @dp.message(F.text.in_(["Mashhur Stikerlar", "🔥 Popular Stickers", "🔥 Популярные стикеры"]), StateFilter("*"))
+=======
+def _back_btn(callback_target: str, language: str):
+    return InlineKeyboardButton(
+        text="♻️ Orqaga" if language == "uz" else "♻️ Back",
+        callback_data=callback_target
+    )
+
+
+@dp.message(F.text.in_(["🔥 Mashhur Stikerlar", "🔥 Popular Stickers", "🔥 Популярные стикеры"]), StateFilter("*"))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 async def stickers_menu(message: Message, state: FSMContext):
     await state.clear()
     await _show_stickers_main(message, message.from_user.id)
@@ -232,6 +246,7 @@ async def _show_stickers_main(message, user_id: int):
 
     markup = InlineKeyboardBuilder()
     if packs:
+<<<<<<< HEAD
         markup.row(InlineKeyboardButton(
             text=f"Mavzular va stikerlar ({len(packs)} paket)",
             callback_data="stpack_list",
@@ -254,6 +269,31 @@ async def _show_stickers_main(message, user_id: int):
     )
     if is_admin:
         text += ("\n<tg-emoji emoji-id='5226648085932840189'></tg-emoji>")
+=======
+        markup.row(icon_button(
+            styled_text("packs", f"Mavzular va stikerlar ({len(packs)} paket)"),
+            callback_data="stpack_list",
+            style_key="packs",
+        ))
+    else:
+        markup.row(InlineKeyboardButton(text="📦 Stikerlar tez orada qo'shiladi", callback_data="stpack_list"))
+    markup.row(icon_button(
+        "♻️ Orqaga" if language == "uz" else "♻️ Back",
+        callback_data="back_to_menu",
+        style_key="back",
+    ))
+
+    is_admin = user_id in ADMINS
+    text = (
+        "🔥 <b>Stikerlar</b>\n\n"
+        "📦 <b>Mavzular bo'yicha tanlangan stikerlar</b>\n"
+        "❤️ Sevgi · 😂 Kulgili · 💸 Pul va omad · 🌈 Yaxshi kayfiyat · 🏆 Eng sara\n"
+        "Premium paketlar boshqalarga 10 ⭐, adminlarga bepul.\n"
+    )
+    if is_admin:
+        text += ("\n👑 <i>Admin: yangi bo'lim/paket yaratish: "
+                 "<code>/stpack love premium Sevgi stikerlari</code></i>")
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     if isinstance(message, CallbackQuery):
         try:
             await message.message.delete()
@@ -271,11 +311,16 @@ async def _show_stickers_main(message, user_id: int):
 async def sticker_packs_list(callback: CallbackQuery):
     markup = InlineKeyboardBuilder()
     is_admin = callback.from_user.id in ADMINS
+<<<<<<< HEAD
     for category, (name, _fallback, icon_id) in CATEGORY_UI.items():
+=======
+    for category, label in STICKER_CATEGORIES.items():
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
         packs = [pack for pack in db.get_sticker_packs_by_category(category) if pack[2] > 0 or is_admin]
         count = sum(row[2] for row in packs)
         suffix = f" ({len(packs)} paket · {count} stiker)" if packs else ""
         markup.row(InlineKeyboardButton(
+<<<<<<< HEAD
             text=f"{name}{suffix}",
             callback_data=f"stcat_{category}",
             icon_custom_emoji_id=icon_id,
@@ -286,12 +331,26 @@ async def sticker_packs_list(callback: CallbackQuery):
     try:
         await callback.message.edit_text(
             text,
+=======
+            text=f"{label}{suffix}",
+            callback_data=f"stcat_{category}"
+        ))
+    markup.row(icon_button("♻️ Orqaga", callback_data="st_menu", style_key="back"))
+
+    try:
+        await callback.message.edit_text(
+            "⭐ <b>Bot paketlari</b> - tanlang:",
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
             parse_mode="HTML",
             reply_markup=markup.as_markup()
         )
     except Exception:
         await callback.message.answer(
+<<<<<<< HEAD
             text,
+=======
+            "⭐ <b>Bot paketlari</b> - tanlang:",
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
             parse_mode="HTML",
             reply_markup=markup.as_markup()
         )
@@ -309,6 +368,7 @@ async def sticker_category(callback: CallbackQuery):
         crown = "👑 " if is_premium else ""
         lock = " · 10 ⭐" if is_premium and not paywall.has(callback.from_user.id, "stickers_all") else ""
         markup.row(InlineKeyboardButton(text=f"{crown}{title} ({count} ta){lock}", callback_data=f"stpk_{pack_id}"))
+<<<<<<< HEAD
     markup.row(_back_button("stpack_list", callback.from_user.id))
 
     ui = CATEGORY_UI.get(category)
@@ -318,6 +378,11 @@ async def sticker_category(callback: CallbackQuery):
     else:
         heading = "<b>Stikerlar</b>"
     await callback.message.edit_text(f"{heading}\n\nPaketni tanlang:",
+=======
+    markup.row(icon_button("♻️ Orqaga", callback_data="stpack_list", style_key="back"))
+    label = STICKER_CATEGORIES.get(category, "Stikerlar")
+    await callback.message.edit_text(f"<b>{html.escape(label)}</b>\n\nPaketni tanlang:",
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
                                      parse_mode="HTML", reply_markup=markup.as_markup())
     await callback.answer()
 
@@ -366,7 +431,11 @@ async def open_sticker_pack(callback: CallbackQuery, state: FSMContext):
     if callback.from_user.id in ADMINS:
         markup.row(icon_button(styled_text("add", "Stiker qo'shish"),
                                callback_data=f"staddpk_{pack_id}", style_key="add"))
+<<<<<<< HEAD
     markup.row(_back_button("stpack_list", callback.from_user.id))
+=======
+    markup.row(icon_button("♻️ Orqaga", callback_data="stpack_list", style_key="back"))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
     pack_title = pack[1]
 
@@ -579,7 +648,11 @@ async def static_packs(callback: CallbackQuery):
         nav.append(InlineKeyboardButton(text="➡️ 🔒 10 ⭐" if locked else "➡️", callback_data=f"sttr_{page + 1}"))
     if nav:
         markup.row(*nav)
+<<<<<<< HEAD
     markup.row(_back_button("st_menu", callback.from_user.id))
+=======
+    markup.row(icon_button("♻️ Orqaga", callback_data="st_menu", style_key="back"))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     text = ("🌍 <b>Telegram trend paketlari</b>\n\n"
             "Paketni bosing va <b>ADD STICKERS</b> tugmasini bosing — butun paket bir bosishda o'rnatiladi!\n\n"
             f"📄 {page + 1}/{pages}")
@@ -636,7 +709,15 @@ def _shared_markup(page: int, is_admin: bool, language: str, user_id: int = 0):
                 callback_data="stshadd",
                 style_key="add",
             ))
+<<<<<<< HEAD
     markup.row(_back_btn("st_menu", language))
+=======
+    markup.row(icon_button(
+        "♻️ Orqaga",
+        callback_data="st_menu",
+        style_key="back",
+    ))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     return markup, len(rows)
 
 
@@ -804,7 +885,11 @@ async def delete_shared_mode(callback: CallbackQuery, state: FSMContext):
         nav.append(InlineKeyboardButton(text="➡️", callback_data=f"stshdel_{page+1}"))
     if nav:
         markup.row(*nav)
+<<<<<<< HEAD
     markup.row(_back_button("st_shared", callback.from_user.id))
+=======
+    markup.row(icon_button("♻️ Orqaga", callback_data="st_shared", style_key="back"))
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
     try:
         await callback.message.edit_text(
@@ -869,4 +954,8 @@ async def inline_stickers(query: InlineQuery):
             id=str(row_id),
             sticker_file_id=file_id,
         ))
+<<<<<<< HEAD
     await query.answer(results, cache_time=10, is_personal=True)
+=======
+    await query.answer(results, cache_time=10, is_personal=True)
+>>>>>>> 9f31a27f637786350dd134e68518095af3a410b4

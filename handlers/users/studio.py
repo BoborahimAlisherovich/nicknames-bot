@@ -28,15 +28,9 @@ log = logging.getLogger(__name__)
 STAR_MIN, STAR_MAX = 1, 100_000
 STAR_PRESETS = [50, 100, 250, 500, 1000, 5000]
 
-<<<<<<< HEAD
 STUDIO_BTNS = ["✨ AI Studio", "AI Studio"]
 GAMES_BTNS = ["🎲 AI O'yinlar", "AI O'yinlar"]
 DONATE_BTNS = ["💝 Donat", "Donat"]
-=======
-STUDIO_BTNS = ["✨ AI Studio"]
-GAMES_BTNS = ["🎲 AI O'yinlar"]
-DONATE_BTNS = ["💝 Donat"]
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 class St(StatesGroup):
@@ -58,11 +52,7 @@ def kb(*rows):
     return InlineKeyboardMarkup(inline_keyboard=[list(r) for r in rows])
 
 
-<<<<<<< HEAD
 BACK = b("Orqaga", "st:home", "danger", icon_custom_emoji_id="5215540531706242540")
-=======
-BACK = b("⬅️ Orqaga", "st:home", "danger")
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 # kalit: (sarlavha, so'rov namunasi, AI ko'rsatmasi)
 TOOLS = {
@@ -89,7 +79,6 @@ SECTIONS = {
     "sec3": ("🎨 Kreativ vositalar", ["brand", "design", "style"], "danger"),
 }
 
-<<<<<<< HEAD
 SECTION_BTN_ICONS = {"sec1": "5314359663238620027", "sec2": "5472367477084134145", "sec3": "5274090977584234781"}
 SECTION_HEAD_ICONS = {"sec1": "5215633028121929122", "sec2": "5472367477084134145", "sec3": "5274090977584234781"}
 TOOL_ICONS = {
@@ -116,8 +105,6 @@ def thead(title, icon_id=None):
         return f"<tg-emoji emoji-id='{icon_id}'>{emoji}</tg-emoji> <b>{name}</b>"
     return f"<b>{title}</b>"
 
-=======
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 async def ai(prompt: str) -> str | None:
     from data.gemini import ask
@@ -130,16 +117,10 @@ SYSTEM = "Vazifa: "
 # ------------------------------------------------------------------ AI Studio
 def home_kb():
     return kb(
-<<<<<<< HEAD
         [b("AI yordamchi (har qanday mavzu)", "chat:open", "success", icon_custom_emoji_id="5314290995301492965")],
         *[[tbtn(t, f"st:{k}", s, SECTION_BTN_ICONS.get(k))] for k, (t, _, s) in SECTIONS.items()],
         [b("AI O'yinlar", "g:home", "primary", icon_custom_emoji_id="5960608239623082921"),
          b("Donat", "d:home", "success", icon_custom_emoji_id="5244859778060031233")],
-=======
-        [b("🤖 AI yordamchi (har qanday mavzu)", "chat:open", "success")],
-        *[[b(t, f"st:{k}", s)] for k, (t, _, s) in SECTIONS.items()],
-        [b("🎲 AI O'yinlar", "g:home", "primary"), b("💝 Donat", "d:home", "success")],
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     )
 
 
@@ -147,36 +128,22 @@ def home_kb():
 @dp.message(F.text.in_(STUDIO_BTNS), StateFilter("*"))
 async def studio(m: Message, state: FSMContext):
     await state.clear()
-<<<<<<< HEAD
     await m.answer(STUDIO_TEXT, reply_markup=home_kb())
-=======
-    await m.answer("✨ <b>AI Studio</b>\n\nBo'limni tanlang:", reply_markup=home_kb())
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.callback_query(F.data == "st:home")
 async def studio_cb(c: CallbackQuery, state: FSMContext):
     await state.clear()
-<<<<<<< HEAD
     await c.message.edit_text(STUDIO_TEXT, reply_markup=home_kb())
-=======
-    await c.message.edit_text("✨ <b>AI Studio</b>\n\nBo'limni tanlang:", reply_markup=home_kb())
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.callback_query(F.data.in_({f"st:{k}" for k in SECTIONS}))
 async def section(c: CallbackQuery):
-<<<<<<< HEAD
     sec = c.data[3:]
     title, keys, style = SECTIONS[sec]
     rows = [[tbtn(TOOLS[k][0], f"ai:{k}", style, TOOL_ICONS.get(k))] for k in keys]
     await c.message.edit_text(f"{thead(title, SECTION_HEAD_ICONS.get(sec))}\n\nVositani tanlang:",
                               reply_markup=kb(*rows, [BACK]))
-=======
-    title, keys, style = SECTIONS[c.data[3:]]
-    rows = [[b(TOOLS[k][0], f"ai:{k}", style)] for k in keys]
-    await c.message.edit_text(f"<b>{title}</b>\n\nVositani tanlang:", reply_markup=kb(*rows, [BACK]))
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.callback_query(F.data.startswith("ai:"))
@@ -184,12 +151,8 @@ async def tool(c: CallbackQuery, state: FSMContext):
     key = c.data[3:]
     await state.set_state(St.ai_input)
     await state.update_data(tool=key)
-<<<<<<< HEAD
     await c.message.edit_text(f"{thead(TOOLS[key][0], TOOL_ICONS.get(key))}\n\n✍️ {TOOLS[key][1]}",
                               reply_markup=kb([BACK]))
-=======
-    await c.message.edit_text(f"<b>{TOOLS[key][0]}</b>\n\n✍️ {TOOLS[key][1]}", reply_markup=kb([BACK]))
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 async def run_tool(m: Message, uid: int, key: str, query: str):
@@ -207,11 +170,7 @@ async def run_tool(m: Message, uid: int, key: str, query: str):
     paywall.consume(uid, "ai_studio")
     left = paywall.left(uid, "ai_studio")
     note = "" if left is None else f"\n\n🆓 Bepul so'rovlar qoldi: {left}/3"
-<<<<<<< HEAD
     await wait.edit_text(f"{thead(TOOLS[key][0], TOOL_ICONS.get(key))}\n\n{html.escape(res)[:3900]}{note}",
-=======
-    await wait.edit_text(f"<b>{TOOLS[key][0]}</b>\n\n{html.escape(res)[:3900]}{note}",
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
                          reply_markup=kb([b("🔄 Yana", "re", "success"), BACK]))
 
 
@@ -232,11 +191,7 @@ async def regen(c: CallbackQuery, state: FSMContext):
 
 
 # ------------------------------------------------------------------ AI yordamchi (erkin suhbat)
-<<<<<<< HEAD
 CHAT_BTNS = ["🤖 AI yordamchi", "AI yordamchi"]
-=======
-CHAT_BTNS = ["🤖 AI yordamchi"]
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 CHAT_SYSTEM = ("Sen aqlli, do'stona va bilimdon AI yordamchisan. Har qanday mavzuda (o'qish, dasturlash, "
                "biznes, sog'liq bo'yicha umumiy maslahat, tarjima, matn yozish, hayotiy savollar) aniq va foydali "
                "javob ber. Foydalanuvchi tilida yoz. Markdown belgilarini ishlatma (* # ` yo'q), ro'yxat va emojilardan "
@@ -248,12 +203,8 @@ class Chat(StatesGroup):
 
 
 def chat_kb():
-<<<<<<< HEAD
     return kb([b("Yangi suhbat", "chat:new", "primary", icon_custom_emoji_id="5472291748220771063"),
                b("Chiqish", "chat:exit", "danger", icon_custom_emoji_id="5215540531706242540")])
-=======
-    return kb([b("🧹 Yangi suhbat", "chat:new", "primary"), b("⬅️ Chiqish", "chat:exit", "danger")])
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 async def chat_open(m: Message, state: FSMContext, uid: int):
@@ -262,18 +213,12 @@ async def chat_open(m: Message, state: FSMContext, uid: int):
     await state.set_state(Chat.talk)
     await state.update_data(hist=[])
     left = paywall.left(uid, "ai_chat")
-<<<<<<< HEAD
     limit = ("♾ Cheksiz (AI Pro)" if left is None
              else f"<tg-emoji emoji-id='5316902932417885675'>🆓</tg-emoji> Bepul xabarlar: {left}/10")
     await m.answer("<tg-emoji emoji-id='5314290995301492965'>🤖</tg-emoji> <b>AI yordamchi</b>\n\n"
                    "Istalgan mavzuda savol bering — men javob beraman!\n"
                    "Masalan: «Ingliz tilini qanday tez o'rganaman?»\n\n"
                    f"{limit}", reply_markup=chat_kb())
-=======
-    limit = "♾ Cheksiz (AI Pro)" if left is None else f"🆓 Bepul xabarlar: {left}/10"
-    await m.answer("🤖 <b>AI yordamchi</b>\n\nIstalgan mavzuda savol bering — men javob beraman!\n"
-                   f"Masalan: «Ingliz tilini qanday tez o'rganaman?»\n\n{limit}", reply_markup=chat_kb())
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.message(Command("ai"), StateFilter("*"))
@@ -300,11 +245,7 @@ async def chat_new(c: CallbackQuery, state: FSMContext):
 async def chat_exit(c: CallbackQuery, state: FSMContext):
     await state.clear()
     await c.answer()
-<<<<<<< HEAD
     await c.message.answer("<tg-emoji emoji-id='5301151247234014549'>👋</tg-emoji> AI yordamchidan chiqdingiz.")
-=======
-    await c.message.answer("👋 AI yordamchidan chiqdingiz.")
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 def _not_menu(m: Message) -> bool:
@@ -339,7 +280,6 @@ async def chat_msg(m: Message, state: FSMContext):
 # ------------------------------------------------------------------ O'yinlar
 def games_kb():
     return kb(
-<<<<<<< HEAD
         [b("Tezkor matematika", "ag:math", "success", icon_custom_emoji_id="5300897857048454230"),
          b("Ingliz tili", "ag:en", "success", icon_custom_emoji_id="5202196682497859879")],
         [b("AI sizning soningizni topadi", "ag:bot", "primary", icon_custom_emoji_id="5255883984151276991")],
@@ -356,16 +296,6 @@ def games_kb():
          b("\u2800", "g:d:🎳", icon_custom_emoji_id="5370853837689070338"),
          b("\u2800", "g:d:🎰", icon_custom_emoji_id="5247001029710479057")],
         [b("Reyting", "ag:top", "success", icon_custom_emoji_id="5424767999515040992")],
-=======
-        [b("⚡ Tezkor matematika", "ag:math", "success"), b("🇬🇧 Ingliz tili", "ag:en", "success")],
-        [b("🤖 AI sizning soningizni topadi", "ag:bot", "primary")],
-        [b("🧩 AI topishmoq", "g:riddle", "primary"), b("🔢 Son top", "g:guess", "success")],
-        [b("❓ AI viktorina", "g:quiz", "success"), b("🔤 So'z top", "g:word", "primary")],
-        [b("🎬 Emoji topishmoq", "g:emoji", "primary"), b("✂️ Tosh-qaychi-qog'oz", "g:rps", "success")],
-        [b("🎲", "g:d:🎲"), b("🎯", "g:d:🎯"), b("🏀", "g:d:🏀"),
-         b("⚽", "g:d:⚽"), b("🎳", "g:d:🎳"), b("🎰", "g:d:🎰")],
-        [b("🏆 Reyting", "ag:top", "success")],
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
         [BACK],
     )
 
@@ -373,21 +303,13 @@ def games_kb():
 @dp.message(F.text.in_(GAMES_BTNS), StateFilter("*"))
 async def games(m: Message, state: FSMContext):
     await state.clear()
-<<<<<<< HEAD
     await m.answer("<tg-emoji emoji-id='5235588635885054955'>🎲</tg-emoji> <b>AI O'yinlar</b>", reply_markup=games_kb())
-=======
-    await m.answer("🎲 <b>AI O'yinlar</b>", reply_markup=games_kb())
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.callback_query(F.data == "g:home")
 async def games_cb(c: CallbackQuery, state: FSMContext):
     await state.clear()
-<<<<<<< HEAD
     await c.message.edit_text("<tg-emoji emoji-id='5235588635885054955'>🎲</tg-emoji> <b>AI O'yinlar</b>", reply_markup=games_kb())
-=======
-    await c.message.edit_text("🎲 <b>AI O'yinlar</b>", reply_markup=games_kb())
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.callback_query(F.data.startswith("g:d:"))
@@ -451,7 +373,6 @@ async def riddle_show(c: CallbackQuery, state: FSMContext):
 
 
 # ------------------------------------------------------------------ Donat
-<<<<<<< HEAD
 ICON_STAR = "5226617638909678608"
 ICON_EDIT = "5334673106202010226"
 ICON_CARD = "5215417498073084530"
@@ -475,19 +396,6 @@ DONATE_TEXT = (
     f"<tg-emoji emoji-id='5346309121794659890'>⭐️</tg-emoji> Telegram Stars: {STAR_MIN} dan "
     f"{STAR_MAX:,} tagacha.\nTo'lashingiz mumkin, masalan: <b>50 ta yulduz</b>."
 )
-=======
-def donate_kb():
-    rows = [[b(f"⭐ {n}", f"d:s:{n}", "primary") for n in STAR_PRESETS[i:i + 3]] for i in (0, 3)]
-    rows.append([b("✏️ Boshqa miqdor", "d:custom", "success")])
-    if settings.cards():
-        rows.append([b("💳 Karta orqali", "d:card", "success")])
-    rows.append([BACK])
-    return kb(*rows)
-
-
-DONATE_TEXT = (f"💝 <b>Botni qo'llab-quvvatlash</b>\n\n⭐ Telegram Stars: {STAR_MIN} dan "
-               f"{STAR_MAX:,} tagacha.\nTo'lashingiz mumkin, masalan: <b>50 ta yulduz</b>.")
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.message(Command("donate"), StateFilter("*"))
@@ -521,11 +429,7 @@ async def stars_preset(c: CallbackQuery):
 async def stars_custom(c: CallbackQuery, state: FSMContext):
     await state.set_state(St.stars_amount)
     await c.message.edit_text(f"✏️ Nechta yulduz? ({STAR_MIN}–{STAR_MAX:,})\nMasalan: <b>50</b>",
-<<<<<<< HEAD
                               reply_markup=kb([b("Orqaga", "d:home", "danger", icon_custom_emoji_id=ICON_BACK)]))
-=======
-                              reply_markup=kb([b("⬅️ Orqaga", "d:home", "danger")]))
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.message(St.stars_amount, F.text)
@@ -569,7 +473,6 @@ async def paid(m: Message):
 
 @dp.callback_query(F.data == "d:card")
 async def card(c: CallbackQuery):
-<<<<<<< HEAD
     rows = [[InlineKeyboardButton(text=n, copy_text=CopyTextButton(text=n.replace(' ', '')), style="primary",
                                   icon_custom_emoji_id="5240307851460650021")]
             for n in settings.cards()]
@@ -581,16 +484,6 @@ async def card(c: CallbackQuery):
              if owner_name else "")
     await c.message.edit_text(f"<tg-emoji emoji-id='5316523549366716514'>💳</tg-emoji> <b>Karta orqali donat</b>\n\n"
                               f"{cards}{owner}\n\n"
-=======
-    rows = [[InlineKeyboardButton(text=f"📋 {n}", copy_text=CopyTextButton(text=n.replace(' ', '')), style="primary")]
-            for n in settings.cards()]
-    rows.append([b("✅ To'ladim (chek yuborish)", "d:chk", "success")])
-    rows.append([b("⬅️ Orqaga", "d:home", "danger")])
-    cards = "\n".join(f"💳 <code>{n}</code>" for n in settings.cards())
-    owner_name = settings.card_owner()
-    owner = f"\n👤 {html.escape(owner_name)}" if owner_name else ""
-    await c.message.edit_text(f"💳 <b>Karta orqali donat</b>\n\n{cards}{owner}\n\n"
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
                               "Raqamni nusxalash uchun tugmani bosing. To'lovdan so'ng chekni yuboring.",
                               reply_markup=kb(*rows))
 
@@ -598,11 +491,7 @@ async def card(c: CallbackQuery):
 @dp.callback_query(F.data == "d:chk")
 async def card_check(c: CallbackQuery, state: FSMContext):
     await state.set_state(St.card_check)
-<<<<<<< HEAD
     await c.message.answer("<tg-emoji emoji-id='5217807625898467739'>🧾</tg-emoji> <b>To'lov chekini (rasm yoki skrinshot) yuboring:</b>")
-=======
-    await c.message.answer("🧾 To'lov chekini (rasm yoki skrinshot) yuboring:")
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     await c.answer()
 
 
@@ -612,7 +501,6 @@ async def card_receipt(m: Message, state: FSMContext):
     for a in ADMINS:
         try:
             await m.forward(a)
-<<<<<<< HEAD
             await bot.send_message(
                 a,
                 "<tg-emoji emoji-id='5215417498073084530'>💳</tg-emoji> <b>Karta donati cheki</b>\n"
@@ -622,13 +510,6 @@ async def card_receipt(m: Message, state: FSMContext):
             pass
     await m.answer("<tg-emoji emoji-id='5197688912457245639'>✅</tg-emoji> <b>Chek adminga yuborildi. Katta rahmat!</b> "
                    "<tg-emoji emoji-id='5417954755454473682'>💝</tg-emoji>")
-=======
-            await bot.send_message(a, f"💳 Karta donati cheki\n👤 {html.escape(m.from_user.full_name)} "
-                                      f"(<code>{m.from_user.id}</code>)")
-        except Exception:
-            pass
-    await m.answer("✅ Chek adminga yuborildi. Katta rahmat! 💝")
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 # ---------------------------------------------------------- Qo'shimcha AI o'yinlar

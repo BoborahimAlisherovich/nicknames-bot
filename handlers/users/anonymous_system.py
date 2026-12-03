@@ -8,10 +8,7 @@
 """
 import html
 import logging
-<<<<<<< HEAD
 import re
-=======
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 import secrets
 import time
 from urllib.parse import quote
@@ -28,7 +25,6 @@ from loader import db, dp
 log = logging.getLogger(__name__)
 texts = get_texts()
 
-<<<<<<< HEAD
 # --- Custom emoji ID lar (matn uchun) ---
 E_ONE = "5794182096603847292"      # 1️⃣
 E_THREE = "5794031944547178894"    # 3️⃣
@@ -41,20 +37,14 @@ BTN_COPY = "5215409994765216011"   # 📋
 BTN_SHARE = "5170274625833142175"  # 🔗
 BTN_BACK = "5215540531706242540"   # ♻️ Orqaga
 
-=======
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 _open_limits: dict[int, float] = {}
 _send_limits: dict[int, float] = {}
 
 # Menyu tugmalari bosilsa, ular anonim xabar sifatida ketib qolmasin
 MENU_TEXTS = {v for lang in texts.values() for v in lang.get("menu", {}).values()} | {
-<<<<<<< HEAD
     "✨ AI Studio", "🎲 AI O'yinlar", "💝 Donat", "🤖 AI yordamchi",
     "AI Studio", "AI O'yinlar", "Donat", "AI yordamchi",
     "♻️ Orqaga", "♻️ Back", "♻️ Назад"}
-=======
-    "✨ AI Studio", "🎲 AI O'yinlar", "💝 Donat", "🤖 AI yordamchi", "♻️ Orqaga", "♻️ Back", "♻️ Назад"}
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 class AnonimStates(StatesGroup):
@@ -62,7 +52,6 @@ class AnonimStates(StatesGroup):
     AnonimJavobQaytarish = State()
 
 
-<<<<<<< HEAD
 def _tg(emoji_id: str, fallback: str) -> str:
     return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
 
@@ -72,8 +61,6 @@ def _plain(text: str) -> str:
     return re.sub(r"^[^\w]+", "", text).strip()
 
 
-=======
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 def is_rate_limited(user_id: int, delay: float = 3) -> bool:
     """Havolani juda tez-tez ochishdan himoya (start.py ishlatadi)."""
     now = time.time()
@@ -119,12 +106,8 @@ def reply_kb(msg_id: int):
     ])
 
 
-<<<<<<< HEAD
 @dp.message(F.text.in_(["🕵️ Anonim xabar", "🕵️ Anonymous Msg", "🕵️ Анонимное сообщение",
                         "Anonim xabar", "Anonymous Msg", "Анонимное сообщение"]), StateFilter("*"))
-=======
-@dp.message(F.text.in_(["🕵️ Anonim xabar", "🕵️ Anonymous Msg", "🕵️ Анонимное сообщение"]), StateFilter("*"))
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 async def anonymous_menu_handler(message: Message, state: FSMContext):
     await state.clear()
     uid = message.from_user.id
@@ -139,7 +122,6 @@ async def anonymous_menu_handler(message: Message, state: FSMContext):
 
     text = (
         "🕵️ <b>Anonim xabarlar</b>\n\n"
-<<<<<<< HEAD
         f"{_tg(E_ONE, '1️⃣')} <b>Anonim linkni ulashing — yuboruvchining profili ko'rinmaydi.</b>\n"
         f"{_tg(E_THREE, '3️⃣')} <b>Kelgan xabarlarga shu yerda javob berishingiz mumkin.</b>\n\n"
         f"{_tg(E_STATS, '📊')} <b>Sizga kelgan xabarlar: {count}</b>\n\n"
@@ -157,22 +139,6 @@ async def anonymous_menu_handler(message: Message, state: FSMContext):
                               style="primary", icon_custom_emoji_id=BTN_COPY)],
         [InlineKeyboardButton(text=back_text, callback_data="back_to_menu",
                               style="danger", icon_custom_emoji_id=BTN_BACK)],
-=======
-        "1️⃣ Anonim linkni ulashing — yuboruvchining profili ko'rinmaydi.\n"
-        "3️⃣ Kelgan xabarlarga shu yerda javob berishingiz mumkin.\n\n"
-        f"📊 Sizga kelgan xabarlar: <b>{count}</b>\n\n"
-        f"🔒 Anonim link:\n<code>{html.escape(link)}</code>\n\n"
-        f"👤 Foydalanuvchini ko'rish linki:\n<code>{html.escape(known_link)}</code>"
-    )
-    share = f"https://t.me/share/url?url={quote(link)}&text={quote('🕵️ Menga anonim xabar yozing!')}"
-    back_text = texts.get(language, {}).get("back_button", "♻️ Orqaga")
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📋 Anonim link", copy_text=CopyTextButton(text=link), style="success"),
-         InlineKeyboardButton(text="🔗 Ulashish", url=share, style="primary")],
-        [InlineKeyboardButton(text="📋 Foydalanuvchini ko'rish",
-                              copy_text=CopyTextButton(text=known_link), style="primary")],
-        [InlineKeyboardButton(text=back_text, callback_data="back_to_menu", style="danger")],
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     ])
     await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
 
@@ -274,8 +240,4 @@ async def copy_anon_link_old(callback: CallbackQuery):
     me = await callback.bot.me()
     link = f"https://t.me/{me.username}?start=anon_{callback.data[6:]}"
     await callback.message.answer(f"📋 Havolangiz:\n\n<code>{html.escape(link)}</code>")
-<<<<<<< HEAD
     await callback.answer()
-=======
-    await callback.answer()
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4

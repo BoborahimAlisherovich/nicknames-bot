@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 {
     "uz": {
         "start_message": "<tg-emoji emoji-id='5399898266265475100'>🌍</tg-emoji> <b>Language / Til / Язык</b>\n\n<tg-emoji emoji-id='5449829434334912605'>🇺🇿</tg-emoji> Tilni tanlang\n<tg-emoji emoji-id='5449408995691341691'>🇷🇺</tg-emoji> Выберите язык\n<tg-emoji emoji-id='5202196682497859879'>🇬🇧</tg-emoji> Select language",
@@ -19,7 +18,7 @@
         },
         "help": "Yordam kerakmi? @admin bilan bog'laning.",
         "guide": "<tg-emoji emoji-id='5325961898913452735'>🔔</tg-emoji> <b>Botdan foydalanish boyicha qollanma:</b>\n\n<tg-emoji emoji-id='5794182096603847292'>1️⃣</tg-emoji> <b>Nick yaratish:</b> Ismingizni yuboring va 100+ xil uslubdagi niklarga ega boling.\n\n<tg-emoji emoji-id='5794004877663279444'>2️⃣</tg-emoji> <b>Anonim xabar:</b> Shaxsiy havolangizni oling va uni kanal yoki guruhlarga ulashing. Dostlaringiz sizga anonim xabarlar yuborishadi.\n\n<tg-emoji emoji-id='5794031944547178894'>3️⃣</tg-emoji> <b>Parol generator:</b> Xavfsiz va kuchli parollar generatsiya qiling.\n\n<tg-emoji emoji-id='5301050616150269868'>4️⃣</tg-emoji> <b>O'yinlar:</b> Eng sara va trenddagi o'yinlarni telegramning ozida o'ynang.\n\n<tg-emoji emoji-id='5794066823976592976'>5️⃣</tg-emoji> <b>Top niklar:</b> Eng mashhur va chiroyli tayyor niklar to'plamini koring.\n\n<tg-emoji emoji-id='5794431355030870456'>6️⃣</tg-emoji> <b>Mashhur stikerlar:</b> Trenddagi stikerlar to'plamidan bahramand boling.\n\n<tg-emoji emoji-id='5794030595927448202'>7️⃣</tg-emoji> <b>Adminga murojaat:</b> Savol yoki takliflar bolsa, Admin tugmasi orqali bizga xabar yuboring.\n\n<tg-emoji emoji-id='5794426162415409242'>8️⃣</tg-emoji> <b>Tilni ozgartirish:</b> Bot tilini o'zingizga qulay tilga ozgartiring.",
-        "admin_1_t": "<tg-emoji emoji-id='5296568929446047401'>😀</tg-emoji> <b>Assalomu alaykum!</b>\n\n<blockquote>Murojaatingizni aniq va batafsil yozib yuboring <a href='https://t.me/Dasturchim'>Asilbek Abdunabiyev</a> yoki Ai javob beradi.</blockquote>\n\n<tg-emoji emoji-id='6039348811363520645'>📎</tg-emoji> <i>Matn, rasm, video, ovozli xabar va fayl yuborish mumkin.</i>",
+        "admin_1_t": "<tg-emoji emoji-id='5296568929446047401'>😀</tg-emoji> <b>Assalomu alaykum!</b>\n\n<blockquote>Murojaatingizni aniq va batafsil yozib yuboring yoki Ai javob beradi.</blockquote>\n\n<tg-emoji emoji-id='6039348811363520645'>📎</tg-emoji> <i>Matn, rasm, video, ovozli xabar va fayl yuborish mumkin.</i>",
         "admin_sent_message": "<tg-emoji emoji-id='5983183627112944530'>✅</tg-emoji> Xabaringiz qabul qilindi. Mutaxassisimiz tez orada javob beradi.",
         "admin_reply_message": "Admin javobi:",
         "back_button": "♻️ Orqaga",
@@ -88,94 +87,3 @@
         "first_nick": "🏆 Первый ник"
     }
 }
-=======
-{
-    "uz": {
-        "start_message": "Tilni tanlang 🇺🇿 | Choose a language 🇺🇸 | Выберите язык 🇷🇺",
-        "selected_language": "Siz O'zbek tilini tanladingiz 🇺🇿",
-        "welcome_message": "🌟 NEXT LEVEL SUPER APP\n\nSizni korganimizdan xursandmiz! Quyidagi tugmalardan birini tanlang va botning barcha imkoniyatlaridan foydalaning.",
-        "menu": {
-            "menu_button_1": "🔥 Mashhur Stikerlar",
-            "menu_button_2": "✨ Top nik",
-            "menu_button_11": "📝 Nick yaratish",
-            "menu_button_6": "👑 Premium niklar",
-            "menu_button_7": "🎨 Chiroyli shriftlar",
-            "menu_button_8": "🎮 O'yinlar",
-            "menu_button_9": "🕵️ Anonim xabar",
-            "menu_button_10": "🔐 Parol generator",
-            "menu_button_3": "👨‍💼 Admin",
-            "menu_button_4": "📙 Qollanma",
-            "menu_button_5": "Tilni ozgartirish"
-        },
-        "help": "Yordam kerakmi? @admin bilan bog'laning.",
-        "guide": "Botdan foydalanish boyicha qollanma:\n\n1. Nick yaratish: Ismingizni yuboring va 100+ xil uslubdagi niklarga ega boling.\n\n2. Anonim xabar: Shaxsiy havolangizni oling va uni kanal yoki guruhlarga ulashing. Dostlaringiz sizga anonim xabarlar yuborishadi.\n\n3. Parol generator: Xavfsiz va kuchli parollar generatsiya qiling.\n\n4. O'yinlar: Eng sara va trenddagi o'yinlarni telegramning ozida o'ynang.\n\n5. Top niklar: Eng mashhur va chiroyli tayyor niklar to'plamini koring.\n\n6. Mashhur stikerlar: Trenddagi stikerlar to'plamidan bahramand boling.\n\n7. Adminga murojaat: Savol yoki takliflar bolsa, Admin tugmasi orqali bizga xabar yuboring.\n\n8. Tilni ozgartirish: Bot tilini o'zingizga qulay tilga ozgartiring.",
-        "admin_1_t": "Admin uchun xabar yuboring:",
-        "admin_sent_message": "Xabar adminga yuborildi.",
-        "admin_reply_message": "Admin javobi:",
-        "back_button": "♻️ Orqaga",
-        "about": "Super App - nicklar, o'yinlar, anonim xabarlar va boshqa imkoniyatlar.",
-        "invisible_nick": "Korinmas nik",
-        "sticker_title": "🔥 Mashhur stikerlar",
-        "nick_title": "✨ Top nik",
-        "first_nick": "🏆 Birinchi nik"
-    },
-    "us": {
-        "start_message": "Choose a language 🇺🇸",
-        "selected_language": "You selected English 🇺🇸",
-        "welcome_message": "🌟 NEXT LEVEL SUPER APP\n\nWelcome! Please select one of the features below to start.",
-        "menu": {
-            "menu_button_1": "🔥 Popular Stickers",
-            "menu_button_2": "✨ Top Nick",
-            "menu_button_11": "📝 Create Nick",
-            "menu_button_6": "👑 Premium Nicks",
-            "menu_button_7": "🎨 Stylish Fonts",
-            "menu_button_8": "🎮 Games",
-            "menu_button_9": "🕵️ Anonymous Msg",
-            "menu_button_10": "🔐 Password Generator",
-            "menu_button_3": "👨‍💼 Admin",
-            "menu_button_4": "📙 Guide",
-            "menu_button_5": "Change Language"
-        },
-        "help": "Need help? Contact @admin.",
-        "guide": "User Guide:\n\n1. Create Nick: Send your name and get 100+ stylish nicknames.\n\n2. Anonymous Msg: Get your link and share it to receive anonymous messages.\n\n3. Password Generator: Generate strong passwords.\n\n4. Games: Play trending games directly inside Telegram.\n\n5. Top Nicks: See the collection of the most popular nicks.\n\n6. Popular Stickers: Enjoy the trending sticker sets.\n\n7. Contact Admin: Send your questions or suggestions to the admin.\n\n8. Language Settings: Change the bot language anytime.",
-        "admin_1_t": "Send message to admin:",
-        "admin_sent_message": "Message sent to admin.",
-        "admin_reply_message": "Admin reply:",
-        "back_button": "♻️ Back",
-        "about": "Super App - Nickname, Games, Anonymous Messages and more.",
-        "invisible_nick": "Invisible nick",
-        "sticker_title": "🔥 Popular Stickers",
-        "nick_title": "✨ Top Nick",
-        "first_nick": "🏆 First nick"
-    },
-    "ru": {
-        "start_message": "Выберите язык 🇷🇺",
-        "selected_language": "Вы выбрали русский язык 🇷🇺",
-        "welcome_message": "🌟 NEXT LEVEL SUPER APP\n\nДобро пожаловать! Выберите одну из функций ниже.",
-        "menu": {
-            "menu_button_1": "🔥 Популярные стикеры",
-            "menu_button_2": "✨ Топ ник",
-            "menu_button_11": "📝 Создать ник",
-            "menu_button_6": "👑 Премиум ники",
-            "menu_button_7": "🎨 Стильные шрифты",
-            "menu_button_8": "🎮 Игры",
-            "menu_button_9": "🕵️ Анонимное сообщение",
-            "menu_button_10": "🔐 Генератор паролей",
-            "menu_button_3": "👨‍💼 Админ",
-            "menu_button_4": "📙 Руководство",
-            "menu_button_5": "Изменить язык"
-        },
-        "help": "Нужна помощь? Свяжитесь с @admin.",
-        "guide": "Руководство пользователя:\n\n1. Создать ник: Отправьте свое имя и получите 100+ стильных ников.\n\n2. Анонимные сообщения: Получите ссылку и делитесь ею.\n\n3. Генератор паролей: Генерируйте надежные пароли.\n\n4. Игры: Играйте в топовые игры прямо в Telegram.\n\n5. Топ ники: Коллекция самых популярных имен.\n\n6. Стикеры: Наслаждайтесь наборами трендовых стикеров.\n\n7. Связь с Админом: Отправляйте свои вопросы через кнопку Админ.\n\n8. Смена языка: Выберите удобный для вас язык.",
-        "admin_1_t": "Отправить сообщение администратору:",
-        "admin_sent_message": "Сообщение отправлено администратору.",
-        "admin_reply_message": "Ответ администратора:",
-        "back_button": "♻️ Назад",
-        "about": "Super App - ники, игры, анонимные сообщения и другое.",
-        "invisible_nick": "невидимый ник",
-        "sticker_title": "🔥 Популярные стикеры",
-        "nick_title": "✨ Топ ники",
-        "first_nick": "🏆 Первый ник"
-    }
-}
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4

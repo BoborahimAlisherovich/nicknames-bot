@@ -1,8 +1,5 @@
 import json
-<<<<<<< HEAD
 import html
-=======
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 from aiogram.types import Message, CallbackQuery
 from loader import dp, db
 from aiogram.filters import CommandStart, StateFilter
@@ -37,7 +34,6 @@ async def start_command(message: Message, state: FSMContext):
             await state.update_data(anon_token=token, reveal_identity=reveal_identity)
             if reveal_identity:
                 await message.answer(
-                    "⚠️ <b>Bu linkdagi xabar anonim emas.</b> Qabul qiluvchi profilingizni ko'ra oladi.\n\n"
                     "Xabaringizni yozib yuboring:",
                     parse_mode="HTML")
             else:
@@ -59,7 +55,6 @@ async def start_command(message: Message, state: FSMContext):
     if user:
         # Agar foydalanuvchi bazada mavjud bo'lsa
         selected_language = user[2]  # Ma'lumotlar bazasidagi til
-<<<<<<< HEAD
 
         # Kanalga obuna bo'lmagan bo'lsa - avval obuna so'raladi
         from handlers.users.admin import is_subscribed, send_subscription_prompt
@@ -69,27 +64,14 @@ async def start_command(message: Message, state: FSMContext):
 
         await message.answer(
             text=texts[selected_language]["welcome_message"].format(full_name=html.escape(full_name)),
-=======
-        await message.answer(
-            text=texts[selected_language]["welcome_message"],
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
             parse_mode='html',
             reply_markup=create_menu_buttons(selected_language)
         )
     else:
-<<<<<<< HEAD
         # Til tanlanmaguncha bazaga QO'SHILMAYDI.
         # Foydalanuvchi bazaga faqat til tugmasi bosilganda qo'shiladi (edit funksiyasi).
         await message.answer(
             text=texts["uz"]["start_message"],
-=======
-        # Foydalanuvchini bazaga qo'shish
-        db.add_user(full_name=full_name, telegram_id=telegram_id, language="uz")
-
-        # Boshlang'ich xabarni yuborish
-        await message.answer(
-            text=texts["uz"]["start_message"], 
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
             parse_mode="html",
             reply_markup=language
         )
@@ -116,7 +98,6 @@ async def edit(callback: CallbackQuery, state: FSMContext):
         db.update_user_language(telegram_id=telegram_id, language=selected_language)
 
     # Tanlangan til haqida xabar yuborish
-<<<<<<< HEAD
     await callback.message.answer(texts[selected_language]["selected_language"], parse_mode='html')
 
     # Kanalga obuna bo'lmagan bo'lsa - avval obuna so'raladi, menyu keyin chiqadi
@@ -128,13 +109,6 @@ async def edit(callback: CallbackQuery, state: FSMContext):
     # Foydalanuvchini kutib olish xabarini yuborish
     await callback.message.answer(
         text=texts[selected_language]["welcome_message"].format(full_name=html.escape(full_name)),
-=======
-    await callback.message.answer(texts[selected_language]["selected_language"])
-
-    # Foydalanuvchini kutib olish xabarini yuborish
-    await callback.message.answer(
-        text=texts[selected_language]["welcome_message"].format(full_name=full_name),
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
         parse_mode='html',
         reply_markup=create_menu_buttons(selected_language)
     )

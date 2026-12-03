@@ -18,7 +18,6 @@ class Adm(StatesGroup):
     owner = State()
 
 
-<<<<<<< HEAD
 PREMIUM = {
     "⚡": "5300897857048454230", "🇬🇧": "5202196682497859879", "🤖": "5255883984151276991",
     "🧩": "5260683090413525139", "🔢": "5415801095643506813", "❓": "5188540541922480562",
@@ -52,10 +51,6 @@ def b(text, cb, style=None):
             kw["icon_custom_emoji_id"] = eid
             break
     return InlineKeyboardButton(text=text, callback_data=cb, **kw)
-=======
-def b(text, cb, style=None):
-    return InlineKeyboardButton(text=text, callback_data=cb, **({"style": style} if style else {}))
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 def mask(k: str) -> str:

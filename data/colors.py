@@ -19,7 +19,6 @@ SUCCESS = ("✅", "➕", "qo'sh", "qosh", "add", "добав", "o'ynash", "play"
            "💝", "⭐", "donat")
 
 
-<<<<<<< HEAD
 NEUTRAL = ("orqaga", "back", "назад", "obuna", "tekshirish", "подпис", "проверить")
 
 
@@ -27,10 +26,6 @@ def pick_style(text: str):
     t = (text or "").lower()
     if any(w in t for w in NEUTRAL):
         return None  # rangsiz
-=======
-def pick_style(text: str) -> str:
-    t = (text or "").lower()
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
     if any(w in t for w in DANGER):
         return "danger"
     if any(w in t for w in SUCCESS):
@@ -45,13 +40,9 @@ def _patch(cls):
 
     def __init__(self, *args, **kwargs):
         if kwargs.get("style") is None:
-<<<<<<< HEAD
             auto = pick_style(kwargs.get("text", ""))
             if auto is not None:
                 kwargs["style"] = auto
-=======
-            kwargs["style"] = pick_style(kwargs.get("text", ""))
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
         orig(self, *args, **kwargs)
 
     __init__._colored = True

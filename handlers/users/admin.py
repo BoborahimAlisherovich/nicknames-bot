@@ -44,7 +44,6 @@ async def get_chat_safe(chat_id):
         return SimpleNamespace(id=result.get("id", chat_id), title=title)
 
 
-<<<<<<< HEAD
 async def is_subscribed(user_id: int) -> bool:
     """Foydalanuvchi barcha kanallarga a'zomi? Kanal tekshirib bo'lmasa - bloklamaymiz."""
     for channel in db.get_channels():
@@ -62,42 +61,24 @@ async def send_subscription_prompt(message: Message) -> bool:
     channels = db.get_channels()
     if not channels:
         return False
-=======
-@dp.message(IsCheckSubChannels(), lambda message: not (message.text and message.text.startswith("/start")))
-async def kanalga_obuna(message: Message, state: FSMContext):
-    # Eslatma: ilgari foydalanuvchi biror holatda (anonim xabar, AI so'rov...) bo'lsa,
-    # bu yerda jimgina return qilinardi va xabar YO'QOLARDI. Endi obuna so'raladi,
-    # holat saqlanadi - obunadan keyin foydalanuvchi davom ettira oladi.
-    channels = db.get_channels()
-    if not channels:
-        raise SkipHandler()
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
     inline_channel = InlineKeyboardBuilder()
     valid_channels = []
 
     for channel in channels:
         try:
-<<<<<<< HEAD
             await get_chat_safe(int(channel))  # kanal mavjudligini tekshiramiz
             invite_link = (await bot.create_chat_invite_link(int(channel))).invite_link
             inline_channel.add(InlineKeyboardButton(
                 text="Obuna bo'lish",
                 url=invite_link,
                 icon_custom_emoji_id="5780371577723948313",  # premium emoji (!)
-=======
-            chat = await get_chat_safe(int(channel))
-            inline_channel.add(InlineKeyboardButton(
-                text=chat.title,
-                url=(await bot.create_chat_invite_link(int(channel))).invite_link
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
             ))
             valid_channels.append(channel)
         except Exception as e:
             logger.warning(f"Kanal {channel} haqida ma'lumot olishda xato: {e}")
 
     if not valid_channels:
-<<<<<<< HEAD
         return False  # kanal ma'lumoti olinmadi - foydalanuvchini bloklamaymiz
 
     inline_channel.adjust(1, repeat=True)
@@ -122,19 +103,6 @@ async def kanalga_obuna(message: Message, state: FSMContext):
 async def kanalga_obuna(message: Message, state: FSMContext):
     if not await send_subscription_prompt(message):
         raise SkipHandler()
-=======
-        raise SkipHandler()  # kanal ma'lumoti olinmadi - foydalanuvchini bloklamaymiz
-
-    inline_channel.adjust(1, repeat=True)
-    inline_channel.row(InlineKeyboardButton(
-        text="Tekshirish ✅",
-        callback_data="check_subscription"
-    ))
-    await message.answer(
-        "📢 Botdan foydalanish uchun quyidagi kanal(lar)ga a'zo bo'ling, so'ng «Tekshirish ✅» ni bosing:",
-        reply_markup=inline_channel.as_markup()
-    )
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
 
 
 @dp.callback_query(lambda c: c.data == "check_subscription")
@@ -170,12 +138,8 @@ async def check_subscription_callback(callback: CallbackQuery, state: FSMContext
     texts = get_texts()
     welcome_text = texts.get(language, {}).get("welcome_message", "Welcome!")
     await callback.message.answer(
-<<<<<<< HEAD
         welcome_text.format(full_name=html.escape(callback.from_user.full_name)) if "{full_name}" in welcome_text else welcome_text,
         parse_mode='html',
-=======
-        welcome_text.format(full_name=callback.from_user.full_name) if "{full_name}" in welcome_text else welcome_text,
->>>>>>> 9f31a27f637786350dd134e68518095af3a410b4
         reply_markup=create_menu_buttons(language)
     )
 

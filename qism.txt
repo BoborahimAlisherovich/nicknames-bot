@@ -1,0 +1,257 @@
+1:from aiogram.types import Message, InlineKeyboardButton, CallbackQuery
+2:from loader import dp, db
+3:from aiogram.filters import StateFilter
+4:from aiogram import types, F
+5:from aiogram.fsm.context import FSMContext
+6:from aiogram.utils.keyboard import InlineKeyboardBuilder
+7:from aiogram.fsm.state import State, StatesGroup
+8:from keyboard_buttons.admin_keyboard import create_back_button, create_menu_buttons, texts
+9:from handlers.users.nick_ai import get_theme_buttons, generate_nicks, format_nicks_list
+10:import html
+11:
+12:from handlers.users import nick_styles
+13:
+14:PAGE = 10
+15:
+16:
+17:def sections_markup():
+18:    mk = InlineKeyboardBuilder()
+19:    mk.row(*[InlineKeyboardButton(text=t, callback_data=f"nst:{k}:0:0")
+20:             for k, (t, _) in list(nick_styles.SECTIONS.items())[:2]])
+21:    mk.row(InlineKeyboardButton(text=nick_styles.SECTIONS["mix"][0], callback_data="nst:mix:0:0"))
+22:    return mk
+23:
+24:class NickState(StatesGroup):
+25:    WaitingForName = State()
+26:
+27:# Fetch button texts from languages.json
+28:nick_button_texts = [
+29:    texts["uz"]["menu"]["menu_button_11"],
+30:    texts["us"]["menu"]["menu_button_11"],
+31:    texts["ru"]["menu"]["menu_button_11"]
+32:]
+33:
+34:AI_THINKING = {
+35:    "uz": "🤖 AI ishlayapti... ijodiy niklar yaratilmoqda (5-10 sekund)",
+36:    "us": "🤖 AI is working... generating creative nicks (5-10 seconds)",
+37:    "ru": "🤖 AI работает... создаю креативные ники (5-10 секунд)",
+38:}
+39:AI_SOURCE = {
+40:    "uz": "🤖 AI yaratdi",
+41:    "us": "🤖 Made by AI",
+42:    "ru": "🤖 Создано AI",
+43:}
+44:LOCAL_SOURCE = {
+45:    "uz": "⚡ Lokal generator",
+46:    "us": "⚡ Local generator",
+47:    "ru": "⚡ Локальный генератор",
+48:}
+49:CHOOSE_THEME = {
+50:    "uz": "🎨 Kayfiyat/mavzu tanlang — AI sizga mos ijodiy niklar yaratadi:",
+51:    "us": "🎨 Pick a vibe/theme — AI will create creative nicks for you:",
+52:    "ru": "🎨 Выберите настроение/тему — AI создаст креативные ники:",
+53:}
+54:
+55:# Use state="*" to ensure the menu button works regardless of current state
+56:@dp.message(F.text.in_(nick_button_texts), StateFilter("*"))
+57:async def ask_nick_name(message: types.Message, state: FSMContext):
+58:    # Clear any previous state
+59:    await state.clear()
+60:    await state.set_state(NickState.WaitingForName)
+61:
+62:    telegram_id = message.from_user.id
+63:    user = db.select_user_by_id(telegram_id=telegram_id)
+64:    language = user[2] if user else "uz"
+65:
+66:    prompt = {
+67:        "uz": "<b><tg-emoji emoji-id='5215409994765216011'>📋</tg-emoji> Ismingizni yozib yuboring — fontlardan tashqari endi <tg-emoji emoji-id='5255883984151276991'>🤖</tg-emoji> AI ijodiy niklar ham yaratib beradi:</b>",
+68:        "us": "✍️ Send your name — besides fonts, 🤖 AI now creates creative nicknames too:",
+69:        "ru": "✍️ Напишите своё имя — теперь 🤖 AI тоже создаёт креативные ники:"
+70:    }
+71:
+72:    await message.answer(
+73:        prompt.get(language, prompt["us"]),
+74:        reply_markup=create_back_button(language)
+75:    )
+76:
+77:@dp.message(NickState.WaitingForName)
+78:async def generate_short_nicks(message: types.Message, state: FSMContext):
+79:    name = message.text
+80:    telegram_id = message.from_user.id
+81:    user = db.select_user_by_id(telegram_id=telegram_id)
+82:    language = user[2] if user else "uz"
+83:
+84:    # Check for back button
+85:    back_btn_text = texts[language]["back_button"]
+86:BACK_TEXTS = {back_btn_text, "♻️ Orqaga", "♻️ Back", "♻️ Назад", "Orqaga", "Back", "Назад"}
+87:    if name == back_btn_text:
+88:        await state.clear()
+89:        home_msg = {"uz": "🏠 Bosh menyu", "us": "🏠 Home page", "ru": "🏠 Главное меню"}
+90:        await message.answer(home_msg.get(language, home_msg["us"]), reply_markup=create_menu_buttons(language))
+91:        return
+92:
+93:    # Filter out commands
+94:    if name.startswith('/'):
+95:        # If user starts over, let it proceed to next handlers
+96:        await state.clear()
+97:        return
+98:
+99:    # Update data (name saqlanadi - AI generatsiyada ishlatiladi)
+100:    await state.update_data(name=name)
+101:
+102:    # Kayfiyat/mavzu tanlash (AI). Eski shrift ro'yxati olib tashlandi -
+103:    # foydalanuvchi faqat mavzu tanlaydi.
+104:    markup = sections_markup()
+105:    theme_buttons = get_theme_buttons()
+106:    # 2 tadan qator
+107:    for i in range(0, len(theme_buttons), 2):
+108:        row = []
+109:        for cb, emoji, label in theme_buttons[i:i+2]:
+110:            row.append(InlineKeyboardButton(text=f"{emoji} {label}", callback_data=cb))
+111:        markup.row(*row)
+112:
+113:    await message.answer(
+114:        f"✍️ <b>{html.escape(name)}</b> uchun bo'limni tanlang:\n\n"
+115:        "🔤 Shriftlar · ✨ Bezakli — bepul\n👑 Premium dizayn — 10 ⭐\n"
+116:        "🤖 Pastdagi mavzular — AI ijodiy niklar",
+117:        reply_markup=markup.as_markup()
+118:    )
+119:
+120:
+121:async def _render_ai_result(message, callback, name: str, theme_key: str, language: str, page: int = 0):
+122:    """AI lokal/zaxira generatsiya va natijani ko'rsatish (callback orqali ishlatilmaydi - aigen handlerida bajeriladi)."""
+123:    pass
+124:
+125:
+126:@dp.callback_query(F.data.startswith("aigen_"))
+127:async def ai_generate(callback: CallbackQuery, state: FSMContext):
+128:    theme_key = callback.data.replace("aigen_", "")
+129:    data = await state.get_data()
+130:    name = data.get("name")
+131:    if not name:
+132:        await callback.answer("❌ Avval ismingizni yuboring!", show_alert=True)
+133:        return
+134:
+135:    user = db.select_user_by_id(telegram_id=callback.from_user.id)
+136:    language = user[2] if user else "uz"
+137:
+138:    await callback.message.answer(AI_THINKING.get(language, AI_THINKING["uz"]))
+139:
+140:    # natijalarni to'liq ko'rsatish
+141:    nicks, source = await generate_nicks(name, theme_key, language, count=20)
+142:    source_label = AI_SOURCE.get(language, "🤖 AI") if source == "ai" else LOCAL_SOURCE.get(language, "⚡ Local")
+143:    title = f"{source_label} · {theme_key.title()}"
+144:
+145:    page_size = 10
+146:    total_pages = (len(nicks) + page_size - 1) // page_size
+147:    paginated = nicks[0:page_size]
+148:
+149:    text = premium_title(format_nicks_list(paginated, title))
+150:
+151:    markup = InlineKeyboardBuilder()
+152:    nav = []
+153:    if total_pages > 1:
+154:        nav.append(InlineKeyboardButton(text="➡️", callback_data=f"aipage_{theme_key}_1"))
+155:    if nav:
+156:        markup.row(*nav)
+157:    markup.row(InlineKeyboardButton(
+158:        text="🔄 Yana generatsiya",
+159:        callback_data=f"aigen_{theme_key}"
+160:    ))
+161:
+162:    await callback.message.answer(text, parse_mode="HTML", reply_markup=markup.as_markup())
+163:    # ismni saqlab qolish (keyingi generatsiyalar uchun)
+164:    await state.update_data(name=name)
+165:    await callback.answer()
+166:
+167:
+168:@dp.callback_query(F.data.startswith("aipage_"))
+169:async def ai_page(callback: CallbackQuery, state: FSMContext):
+170:    parts = callback.data.split("_")
+171:    # aipage_{theme}_{page}
+172:    theme_key = parts[1]
+173:    page = int(parts[2])
+174:    data = await state.get_data()
+175:    name = data.get("name")
+176:    if not name:
+177:        await callback.answer("❌ Ma'lumot vaqti o'tib ketgan.", show_alert=True)
+178:        return
+179:
+180:    user = db.select_user_by_id(telegram_id=callback.from_user.id)
+181:    language = user[2] if user else "uz"
+182:
+183:    # saqlangan natijalar yo'q - qayta generatsiya (local tez, AI sekinroq)
+184:    nicks, source = await generate_nicks(name, theme_key, language, count=20)
+185:    source_label = AI_SOURCE.get(language, "🤖 AI") if source == "ai" else LOCAL_SOURCE.get(language, "⚡ Local")
+186:    title = f"{source_label} · {theme_key.title()}"
+187:
+188:    page_size = 10
+189:    total_pages = (len(nicks) + page_size - 1) // page_size
+190:    paginated = nicks[page*page_size:(page+1)*page_size]
+191:
+192:    text = premium_title(format_nicks_list(paginated, title))
+193:    markup = InlineKeyboardBuilder()
+194:    nav = []
+195:    if page > 0:
+196:        nav.append(InlineKeyboardButton(text="⬅️", callback_data=f"aipage_{theme_key}_{page-1}"))
+197:    if page < total_pages - 1:
+198:        nav.append(InlineKeyboardButton(text="➡️", callback_data=f"aipage_{theme_key}_{page+1}"))
+199:    if nav:
+200:        markup.row(*nav)
+201:    markup.row(InlineKeyboardButton(text="🔄 Yana generatsiya", callback_data=f"aigen_{theme_key}"))
+202:
+203:    try:
+204:        await callback.message.edit_text(text, parse_mode="HTML", reply_markup=markup.as_markup())
+205:    except Exception:
+206:        await callback.message.answer(text, parse_mode="HTML", reply_markup=markup.as_markup())
+207:    await callback.answer()
+208:
+209:
+210:@dp.callback_query(F.data.startswith("nst:"))
+211:async def nick_section(callback: CallbackQuery, state: FSMContext):
+212:    _, kind, page, seed = callback.data.split(":")
+213:    page = int(page)
+214:    name = (await state.get_data()).get("name")
+215:    if not name:
+216:        return await callback.answer("❌ Avval ismingizni yuboring!", show_alert=True)
+217:    if kind == "mix":
+218:        from data import paywall
+219:        if not paywall.has(callback.from_user.id, "nick_premium"):
+220:            await callback.message.edit_text(paywall.offer_text("nick_premium"),
+221:                                             reply_markup=paywall.offer_kb("nick_premium", "nst_back"))
+222:            return await callback.answer()
+223:    items = nick_styles.build(kind, name, seed)
+224:    pages = (len(items) + PAGE - 1) // PAGE
+225:    page %= pages
+226:    chunk = items[page * PAGE:(page + 1) * PAGE]
+227:    title, desc = nick_styles.SECTIONS[kind]
+228:    lines = [f"{title} — <i>{desc}</i>", "👆 Nikni bosing — nusxalanadi\n"]
+229:    for i, (label, nick) in enumerate(chunk, page * PAGE + 1):
+230:        tag = f" <i>({html.escape(label)})</i>" if label else ""
+231:        lines.append(f"{i}. <code>{html.escape(nick)}</code>{tag}")
+232:    lines.append(f"\n📄 {page + 1}/{pages} · Jami: {len(items)}")
+233:
+234:    mk = InlineKeyboardBuilder()
+235:    mk.row(InlineKeyboardButton(text="⬅️", callback_data=f"nst:{kind}:{page - 1}:{seed}"),
+236:           InlineKeyboardButton(text="➡️", callback_data=f"nst:{kind}:{page + 1}:{seed}"))
+237:    if kind == "mix":
+238:        mk.row(InlineKeyboardButton(text="🔄 Yangi dizaynlar", callback_data=f"nst:mix:0:{int(seed) + 1}"))
+239:    mk.row(InlineKeyboardButton(text="📂 Boshqa bo'lim", callback_data="nst_back"))
+240:    try:
+241:        await callback.message.edit_text("\n".join(lines), reply_markup=mk.as_markup())
+242:    except Exception:
+243:        await callback.message.answer("\n".join(lines), reply_markup=mk.as_markup())
+244:    await callback.answer()
+245:
+246:
+247:@dp.callback_query(F.data == "nst_back")
+248:async def nick_sections_back(callback: CallbackQuery, state: FSMContext):
+249:    name = (await state.get_data()).get("name")
+250:    if not name:
+251:        return await callback.answer("❌ Avval ismingizni yuboring!", show_alert=True)
+252:    markup = sections_markup()
+253:    tb = get_theme_buttons()
+254:    for i in range(0, len(tb), 2):
+255:        markup.row(*[InlineKeyboardButton(text=f"{e} {l}", callback_data=cb) for cb, e, l in tb[i:i + 2]])
+256:    await callback.message.edit_text(f"✍️ <b>{html.escape(name)}</b> uchun bo'limni tanlang:", reply_markup=markup.as_markup())
+257:    await callback.answer()

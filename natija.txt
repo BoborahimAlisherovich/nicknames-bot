@@ -1,0 +1,1 @@
+handlers\users\nick.py:67:        "uz": "<b><tg-emoji emoji-id='5215409994765216011'>📋</tg-emoji> Ismingizni yozib yuboring — fontlardan tashqari endi <tg-emoji emoji-id='5255883984151276991'>🤖</tg-emoji> AI ijodiy niklar ham yaratib beradi:</b>",

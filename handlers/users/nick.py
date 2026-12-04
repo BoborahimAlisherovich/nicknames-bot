@@ -192,6 +192,10 @@ async def ai_generate(callback: CallbackQuery, state: FSMContext):
         await callback.answer("❌ Avval ismingizni yuboring!", show_alert=True)
         return
 
+    # Telegram tugma javobini ~15 soniya kutadi, AI esa sekinroq bo'lishi mumkin -
+    # shuning uchun darhol javob beramiz (aks holda "query is too old" xatosi).
+    await callback.answer()
+
     user = db.select_user_by_id(telegram_id=callback.from_user.id)
     language = user[2] if user else "uz"
 
@@ -211,7 +215,6 @@ async def ai_generate(callback: CallbackQuery, state: FSMContext):
     await callback.message.answer(text, parse_mode="HTML", reply_markup=ai_nav_markup(theme_key, 0, total_pages))
     # ismni saqlab qolish (keyingi generatsiyalar uchun)
     await state.update_data(name=name)
-    await callback.answer()
 
 
 @dp.callback_query(F.data.startswith("aipage_"))
@@ -225,6 +228,8 @@ async def ai_page(callback: CallbackQuery, state: FSMContext):
     if not name:
         await callback.answer("❌ Ma'lumot vaqti o'tib ketgan.", show_alert=True)
         return
+
+    await callback.answer("⏳")  # AI'dan oldin - "query is too old" bo'lmasligi uchun
 
     user = db.select_user_by_id(telegram_id=callback.from_user.id)
     language = user[2] if user else "uz"
@@ -245,7 +250,6 @@ async def ai_page(callback: CallbackQuery, state: FSMContext):
         await callback.message.edit_text(text, parse_mode="HTML", reply_markup=markup)
     except Exception:
         await callback.message.answer(text, parse_mode="HTML", reply_markup=markup)
-    await callback.answer()
 
 
 @dp.callback_query(F.data.startswith("nst:"))

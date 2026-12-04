@@ -183,6 +183,19 @@ class Database:
             self.execute("ALTER TABLE StickerPacks ADD COLUMN is_premium INTEGER NOT NULL DEFAULT 0", commit=True)
         if "source_name" not in columns:
             self.execute("ALTER TABLE StickerPacks ADD COLUMN source_name TEXT", commit=True)
+        # To'plamlar tizimi (v2): narx Stars'da (0 = bepul), Telegram to'plam turi,
+        # stikerlar soni, ro'yxatdagi tartib, faollik va kim qo'shgani.
+        new_columns = {
+            "price": "INTEGER NOT NULL DEFAULT 0",
+            "set_type": "TEXT NOT NULL DEFAULT 'regular'",
+            "sticker_count": "INTEGER NOT NULL DEFAULT 0",
+            "position": "REAL NOT NULL DEFAULT 0",
+            "is_active": "INTEGER NOT NULL DEFAULT 1",
+            "origin": "TEXT NOT NULL DEFAULT 'admin'",
+        }
+        for name, definition in new_columns.items():
+            if name not in columns:
+                self.execute(f"ALTER TABLE StickerPacks ADD COLUMN {name} {definition}", commit=True)
         sql2 = """
         CREATE TABLE IF NOT EXISTS PackStickers(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -266,6 +279,67 @@ class Database:
     def count_pack_sticker_emojis(self, pack_id: int, pack_title: str):
         sql = "SELECT COUNT(*) FROM PackStickers WHERE pack_id = ? AND title IS NOT NULL AND title != ?"
         return self.execute(sql, parameters=(pack_id, pack_title), fetchone=True)
+
+    # ---------------- To'plamlar (v2): har bir tugma = bitta Telegram to'plami ----------------
+
+    _PACK_COLUMNS = ("id", "title", "source_name", "set_type", "sticker_count", "price",
+                     "is_active", "origin", "position", "is_premium", "created_by")
+    _PACK_EDITABLE = {"title", "source_name", "set_type", "sticker_count", "price",
+                      "is_active", "origin", "position", "is_premium"}
+
+    def _pack_dict(self, row):
+        return dict(zip(self._PACK_COLUMNS, row)) if row else None
+
+    def list_packs(self, limit: int = -1, offset: int = 0, active_only: bool = True) -> list[dict]:
+        where = "WHERE is_active = 1" if active_only else ""
+        sql = (f"SELECT {', '.join(self._PACK_COLUMNS)} FROM StickerPacks {where} "
+               "ORDER BY position, id LIMIT ? OFFSET ?")
+        rows = self.execute(sql, parameters=(limit, offset), fetchall=True) or []
+        return [self._pack_dict(row) for row in rows]
+
+    def count_packs(self, active_only: bool = True) -> int:
+        where = "WHERE is_active = 1" if active_only else ""
+        row = self.execute(f"SELECT COUNT(*) FROM StickerPacks {where}", fetchone=True)
+        return row[0] if row else 0
+
+    def get_pack(self, pack_id: int) -> dict | None:
+        sql = f"SELECT {', '.join(self._PACK_COLUMNS)} FROM StickerPacks WHERE id = ?"
+        return self._pack_dict(self.execute(sql, parameters=(pack_id,), fetchone=True))
+
+    def get_pack_by_set(self, set_name: str) -> dict | None:
+        sql = (f"SELECT {', '.join(self._PACK_COLUMNS)} FROM StickerPacks "
+               "WHERE lower(source_name) = lower(?) ORDER BY is_active DESC, id LIMIT 1")
+        return self._pack_dict(self.execute(sql, parameters=(set_name,), fetchone=True))
+
+    def create_pack(self, title: str, set_name: str, set_type: str, sticker_count: int, price: int,
+                    created_by: int, origin: str, position: float) -> int:
+        connection = self.connection
+        try:
+            cursor = connection.execute(
+                "INSERT INTO StickerPacks(title, created_by, created_at, category, is_premium, source_name,"
+                " price, set_type, sticker_count, position, is_active, origin)"
+                " VALUES(?, ?, ?, 'top', ?, ?, ?, ?, ?, ?, 1, ?)",
+                (title, created_by, time.time(), int(price > 0), set_name, price, set_type,
+                 sticker_count, position, origin))
+            connection.commit()
+            return cursor.lastrowid
+        finally:
+            connection.close()
+
+    def update_pack(self, pack_id: int, **fields):
+        fields = {k: v for k, v in fields.items() if k in self._PACK_EDITABLE}
+        if not fields:
+            return
+        if "price" in fields:
+            fields["is_premium"] = int(fields["price"] > 0)
+        assignments = ", ".join(f"{name} = ?" for name in fields)
+        self.execute(f"UPDATE StickerPacks SET {assignments} WHERE id = ?",
+                     parameters=(*fields.values(), pack_id), commit=True)
+
+    def first_pack_sticker(self, pack_id: int):
+        row = self.execute("SELECT file_id FROM PackStickers WHERE pack_id = ? ORDER BY id LIMIT 1",
+                           parameters=(pack_id,), fetchone=True)
+        return row[0] if row else None
 
     # ---------------- Umumiy stikerlar kolleksiyasi (faqat admin qo'shadi) ----------------
 

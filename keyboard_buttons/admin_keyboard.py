@@ -107,6 +107,9 @@ admin_button = ReplyKeyboardMarkup(
             KeyboardButton(text="🔑 Gemini API", style="primary"),
             KeyboardButton(text="💳 Kartalar", style="success"),
         ],
+        [
+            KeyboardButton(text="🧩 Stiker to'plamlari", style="primary"),
+        ],
     ],
    resize_keyboard=True,
    input_field_placeholder="Menudan birini tanlang"

@@ -24,6 +24,10 @@ class IsCheckSubChannels(filters.Filter):
     async def __call__(self, message: Message, bot: Bot):
         from loader import db, ADMINS
 
+        # To'lov tasdig'i obuna tekshiruvi tufayli yo'qolib qolmasin
+        if message.from_user is None or message.successful_payment:
+            return False
+
         user_id = message.from_user.id
 
         if user_id in ADMINS:
@@ -35,7 +39,7 @@ class IsCheckSubChannels(filters.Filter):
 
         # Yaqinda tekshirilgan bo'lsa - qayta tekshirmaymiz
         last_check = self._verified.get(user_id)
-        if last_check and time.time() - last_check < self.CHECK_INTERVAL:
+        if last_check and time.monotonic() - last_check < self.CHECK_INTERVAL:
             return False
 
         for channel in channels:
@@ -50,10 +54,10 @@ class IsCheckSubChannels(filters.Filter):
                 continue
 
         # Barcha kanallarga azo ekan - keshlaymiz
-        self._verified[user_id] = time.time()
+        self._verified[user_id] = time.monotonic()
         return False
 
     @classmethod
     def mark_verified(cls, user_id: int):
         """Foydalanuvchi azoligini tasdiqlagandan keyin chaqiriladi."""
-        cls._verified[user_id] = time.time()
+        cls._verified[user_id] = time.monotonic()

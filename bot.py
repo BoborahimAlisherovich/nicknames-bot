@@ -45,6 +45,10 @@ async def main() -> None:
     db.create_table_sticker_packs()
     db.create_table_shared_stickers()
     setup_middlewares(dispatcher=dp, bot=bot)
+    # Bot o'chiq turgan paytda yig'ilib qolgan eski so'rovlarni tashlab yuboramiz.
+    # Aks holda deploy/restartdan keyin eski tugma bosishlariga javob berib bo'lmaydi
+    # ("query is too old and response timeout expired") va spam-himoya ishlab ketadi.
+    await bot.delete_webhook(drop_pending_updates=True)
     print("Bot muvaffaqiyatli ishga tushdi va xabarlarni kutyapti...")
     await dp.start_polling(bot)
 
@@ -52,6 +56,10 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+    logging.basicConfig(
+        level=logging.INFO,
+        stream=sys.stdout,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
 
     asyncio.run(main())

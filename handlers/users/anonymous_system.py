@@ -63,7 +63,7 @@ def _plain(text: str) -> str:
 
 def is_rate_limited(user_id: int, delay: float = 3) -> bool:
     """Havolani juda tez-tez ochishdan himoya (start.py ishlatadi)."""
-    now = time.time()
+    now = time.monotonic()
     if now - _open_limits.get(user_id, 0) < delay:
         return True
     _open_limits[user_id] = now
@@ -71,7 +71,7 @@ def is_rate_limited(user_id: int, delay: float = 3) -> bool:
 
 
 def _send_limited(user_id: int, delay: float = 3) -> bool:
-    now = time.time()
+    now = time.monotonic()
     if now - _send_limits.get(user_id, 0) < delay:
         return True
     _send_limits[user_id] = now

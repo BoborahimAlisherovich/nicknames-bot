@@ -2,19 +2,19 @@
 
 - Bir marta to'langach, funksiya o'sha foydalanuvchi uchun DOIMIY ochiladi.
 - Ba'zi funksiyalarda bepul limit bor (masalan AI Studio: 3 ta so'rov).
-- Adminlar stikerlar premium bo'limidan bepul foydalanadi.
+- Stiker to'plamlari narxini admin har bir to'plam uchun alohida belgilaydi
+  (handlers/users/stikers.py, item nomi: "stpack:<id>"). Adminlar hammasidan bepul foydalanadi.
 Narx va limitlarni shu fayldan o'zgartiring.
 """
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, LabeledPrice
 
 from loader import ADMINS, bot, db
 
-ADMIN_FREE_ITEMS = {"stickers_all"}
+ADMIN_FREE_ITEMS: set[str] = set()
 
 # kalit: (narx ⭐, sarlavha, tavsif)
 ITEMS = {
     "nick_premium": (10, "👑 Premium nik dizaynlari", "Cheksiz premium nik dizaynlari (shrift + bezak)"),
-    "stickers_all": (10, "⭐ Barcha stikerlar", "Stikerlar kolleksiyasi va trend paketlarning barcha sahifalari"),
     "ai_pro": (10, "🤖 AI Pro", "AI Studio va AI yordamchidan cheksiz foydalanish"),
 }
 
@@ -52,6 +52,13 @@ def grant(user_id: int, item: str, paid: int, charge_id: str):
     _ensure()
     db.execute("INSERT OR REPLACE INTO Unlocks(user_id, item, paid, charge_id) VALUES(?, ?, ?, ?)",
                (user_id, item, paid, charge_id), commit=True)
+
+
+def count_sales(item: str) -> int:
+    """Nechta foydalanuvchi pul to'lab ochgan (eski/bepul berilganlar hisoblanmaydi)."""
+    _ensure()
+    row = db.execute("SELECT COUNT(*) FROM Unlocks WHERE item=? AND paid > 0", (item,), fetchone=True)
+    return row[0] if row else 0
 
 
 def used(user_id: int, counter: str) -> int:

@@ -248,7 +248,7 @@ async def handle_font_text_input(message: Message, state: FSMContext):
         language = user[2] if user else "uz"
         
         # Transform text using selected font category
-        font_styles = get_font_by_category(message.text, category, count=5)
+        font_styles = get_font_by_category(message.text, category, count=10)
         
         if font_styles:
             category_name = category.replace("_", " ").title()

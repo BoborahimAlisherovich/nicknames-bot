@@ -499,7 +499,8 @@ def admin_card(pack: dict, page: int):
         mk.row(InlineKeyboardButton(text="👀 To'plamni ochish", url=link))
     mk.row(InlineKeyboardButton(text="✏️ Nomini o'zgartirish", callback_data=f"sten:{pack['id']}:{page}"),
            InlineKeyboardButton(text="⭐ Narxi", callback_data=f"stpr:{pack['id']}:{page}"))
-    mk.row(InlineKeyboardButton(text="🗑 O'chirish", callback_data=f"stdl:{pack['id']}:{page}"))
+    mk.row(InlineKeyboardButton(text="⬆️ Birinchi o'ringa", callback_data=f"sttop:{pack['id']}:{page}"),
+           InlineKeyboardButton(text="🗑 O'chirish", callback_data=f"stdl:{pack['id']}:{page}"))
     mk.row(back_button(f"stm:{page}"))
     return text, mk.as_markup()
 
@@ -594,8 +595,8 @@ async def pack_pre_checkout(query: PreCheckoutQuery):
     await query.answer(ok=True)
 
 
-@dp.message(F.successful_payment, F.successful_payment.invoice_payload.startswith("stpack:"))
 async def pack_paid(message: Message):
+    """Stiker to'plami to'lovi. handlers/payments.py chaqiradi."""
     payment = message.successful_payment
     pack_id = int(payment.invoice_payload.split(":")[1])
     paywall.grant(message.from_user.id, item_key(pack_id), payment.total_amount,
@@ -694,12 +695,10 @@ async def add_pack_source(message: Message, state: FSMContext):
                                     reply_markup=cancel_markup())
 
     existing = db.get_pack_by_set(sticker_set.name)
+    note = ""
     if existing and existing["is_active"]:
-        await state.clear()
-        mk = InlineKeyboardBuilder()
-        mk.row(InlineKeyboardButton(text="⚙️ Uni sozlash", callback_data=f"stp:{existing['id']}:0:m"))
-        return await message.answer(f"⚠️ Bu to'plam ro'yxatda bor: <b>{html.escape(existing['title'])}</b>",
-                                    reply_markup=mk.as_markup())
+        note = (f"ℹ️ Bu to'plam ro'yxatda bor edi (<b>{html.escape(existing['title'])}</b>). "
+                "Saqlaganingizdan so'ng u yangi nom va narx bilan <b>birinchi o'ringa</b> chiqadi.\n\n")
 
     await state.update_data(set_name=sticker_set.name, set_type=sticker_set.sticker_type,
                             count=len(sticker_set.stickers), tg_title=sticker_set.title,
@@ -711,6 +710,7 @@ async def add_pack_source(message: Message, state: FSMContext):
     mk.row(InlineKeyboardButton(text="❌ Bekor qilish", callback_data="stadd:cancel"))
     await message.answer(
         f"✅ Topildi: <b>{html.escape(sticker_set.title)}</b> · {len(sticker_set.stickers)} ta stiker\n\n"
+        f"{note}"
         f"2️⃣ Tugmada ko'rinadigan <b>nomni</b> yozing (≤{TITLE_MAX} belgi).\n"
         "Masalan: <code>🐱 Yoqimtoy mushuklar</code>",
         reply_markup=mk.as_markup())
@@ -770,10 +770,10 @@ async def finish_add(target: Message, state: FSMContext, admin_id: int, price: i
     if "set_name" not in data:
         return await target.answer("Jarayon eskirgan. Qaytadan ➕ To'plam qo'shish bosing.")
     fields = dict(title=data["title"], source_name=data["set_name"], set_type=data["set_type"],
-                  sticker_count=data["count"], price=price, position=-time.time())
-    if data.get("existing_id"):  # avval o'chirilgan to'plam - qayta tiklaymiz
+                  sticker_count=data["count"], price=price, position=db.top_pack_position())
+    if data.get("existing_id"):  # ro'yxatda bor yoki avval o'chirilgan to'plam - yangilab, boshiga chiqaramiz
         pack_id = data["existing_id"]
-        db.update_pack(pack_id, is_active=1, **fields)
+        db.update_pack(pack_id, is_active=1, origin="admin", **fields)
     else:
         pack_id = db.create_pack(data["title"], data["set_name"], data["set_type"], data["count"], price,
                                  admin_id, "admin", fields["position"])
@@ -786,7 +786,7 @@ async def finish_add(target: Message, state: FSMContext, admin_id: int, price: i
                         f"🏷 {html.escape(pack['title'])}\n"
                         f"💰 {price_label(pack)}\n"
                         f"📦 {pack['sticker_count']} ta stiker\n\n"
-                        "«Mashhur stikerlar» ro'yxatining birinchi sahifasida turibdi.",
+                        "«Mashhur stikerlar» ro'yxatida <b>birinchi</b> bo'lib turibdi.",
                         reply_markup=mk.as_markup())
 
 
@@ -865,6 +865,20 @@ async def make_free(callback: CallbackQuery, state: FSMContext):
     text, markup = admin_card(db.get_pack(pack_id), page)
     await show(callback, text, markup)
     await callback.answer("🆓 Endi bepul")
+
+
+@dp.callback_query(F.data.regexp(r"^sttop:\d+:\d+$"))
+async def move_to_top(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        return await callback.answer("❌ Faqat admin", show_alert=True)
+    await state.clear()
+    pack_id, _ = _parse_pack_cb(callback.data)
+    if not db.get_pack(pack_id):
+        return await callback.answer("❌ Topilmadi", show_alert=True)
+    db.update_pack(pack_id, position=db.top_pack_position())
+    await callback.answer("⬆️ Ro'yxat boshiga chiqarildi")
+    text, markup = list_view(callback.from_user.id, 0, manage=True)
+    await show(callback, text, markup)
 
 
 @dp.callback_query(F.data.regexp(r"^stdl:\d+:\d+$"))

@@ -35,10 +35,14 @@ def ibtn(text, cb):
     return InlineKeyboardButton(text=text, callback_data=cb)
 
 
-def sections_markup():
+def sections_markup(user_id: int | None = None):
+    from data import paywall
     mk = InlineKeyboardBuilder()
     mk.row(*[ibtn(t, f"nst:{k}:0:0") for k, (t, _) in list(nick_styles.SECTIONS.items())[:2]])
-    mk.row(ibtn(nick_styles.SECTIONS["mix"][0], "nst:mix:0:0"))
+    premium = nick_styles.SECTIONS["mix"][0]
+    if user_id and paywall.has(user_id, "nick_premium"):
+        premium = "👑 Premium dizayn ✅"
+    mk.row(ibtn(premium, "nst:mix:0:0"))
     return mk
 
 
@@ -145,6 +149,8 @@ async def ask_nick_name(message: types.Message, state: FSMContext):
 @dp.message(NickState.WaitingForName)
 async def generate_short_nicks(message: types.Message, state: FSMContext):
     name = message.text
+    if not name:
+        return await message.answer("✍️ Ismingizni matn ko'rinishida yozib yuboring.")
     telegram_id = message.from_user.id
     user = db.select_user_by_id(telegram_id=telegram_id)
     language = user[2] if user else "uz"
@@ -167,9 +173,16 @@ async def generate_short_nicks(message: types.Message, state: FSMContext):
     # Update data (name saqlanadi - AI generatsiyada ishlatiladi)
     await state.update_data(name=name)
 
+    # To'lovdan keyin ism so'ralgan bo'lsa - darhol premium dizaynlar
+    from data import paywall
+    if (await state.get_data()).get("premium_next") and paywall.has(telegram_id, "nick_premium"):
+        await state.update_data(premium_next=False)
+        text, markup = section_view("mix", name, 0, "0")
+        return await message.answer(text, reply_markup=markup)
+
     # Kayfiyat/mavzu tanlash (AI). Eski shrift ro'yxati olib tashlandi -
     # foydalanuvchi faqat mavzu tanlaydi.
-    markup = sections_markup()
+    markup = sections_markup(telegram_id)
     add_theme_rows(markup)
 
     await message.answer(
@@ -252,31 +265,23 @@ async def ai_page(callback: CallbackQuery, state: FSMContext):
         await callback.message.answer(text, parse_mode="HTML", reply_markup=markup)
 
 
-@dp.callback_query(F.data.startswith("nst:"))
-async def nick_section(callback: CallbackQuery, state: FSMContext):
-    _, kind, page, seed = callback.data.split(":")
-    page = int(page)
-    name = (await state.get_data()).get("name")
-    if not name:
-        return await callback.answer("❌ Avval ismingizni yuboring!", show_alert=True)
-    if kind == "mix":
-        from data import paywall
-        if not paywall.has(callback.from_user.id, "nick_premium"):
-            await callback.message.edit_text(paywall.offer_text("nick_premium"),
-                                             reply_markup=paywall.offer_kb("nick_premium", "nst_back"))
-            return await callback.answer()
+def section_view(kind: str, name: str, page: int, seed: str, intro: str = ""):
+    """Bo'lim sahifasi: (matn, tugmalar). Callback va to'lovdan keyingi xabar uchun umumiy."""
     items = nick_styles.build(kind, name, seed)
     pages = (len(items) + PAGE - 1) // PAGE
     page %= pages
     chunk = items[page * PAGE:(page + 1) * PAGE]
     title, desc = nick_styles.SECTIONS[kind]
+    if kind == "mix":
+        title = "👑 Premium dizayn"
     t_emoji, _, t_name = title.partition(" ")
     t_icon = {"🔤": "5298595857657014437", "✨": "5363992034728229166",
               "👑": "5244864167516604673"}.get(t_emoji.replace("\ufe0f", ""))
     head = (f"<tg-emoji emoji-id='{t_icon}'>{t_emoji}</tg-emoji> <b>{t_name}</b>"
             if t_icon and t_name else f"<b>{title}</b>")
-    lines = [f"{head} — <i>{desc}</i>",
-             "<tg-emoji emoji-id='5197576216810402324'>👆</tg-emoji> Nikni bosing — nusxalanadi\n"]
+    lines = [intro] if intro else []
+    lines += [f"{head} — <i>{desc}</i>",
+              "<tg-emoji emoji-id='5197576216810402324'>👆</tg-emoji> Nikni bosing — nusxalanadi\n"]
     for i, (label, nick) in enumerate(chunk, page * PAGE + 1):
         tag = f" <i>({html.escape(label)})</i>" if label else ""
         lines.append(f"{i}. <code>{html.escape(nick)}</code>{tag}")
@@ -291,11 +296,48 @@ async def nick_section(callback: CallbackQuery, state: FSMContext):
         mk.row(InlineKeyboardButton(text="Yangi dizaynlar", callback_data=f"nst:mix:0:{int(seed) + 1}",
                                     icon_custom_emoji_id="6012661228910939253"))
     mk.row(InlineKeyboardButton(text="Boshqa bo'lim", callback_data="nst_back"))
+    return "\n".join(lines), mk.as_markup()
+
+
+@dp.callback_query(F.data.startswith("nst:"))
+async def nick_section(callback: CallbackQuery, state: FSMContext):
+    _, kind, page, seed = callback.data.split(":")
+    name = (await state.get_data()).get("name")
+    if not name:
+        return await callback.answer("❌ Avval ismingizni yuboring!", show_alert=True)
+    if kind == "mix":
+        from data import paywall
+        if not paywall.has(callback.from_user.id, "nick_premium"):
+            sample = nick_styles.mix(name)[0][1]
+            extra = (f"✍️ <b>{html.escape(name)}</b> uchun {len(nick_styles.PREMIUM_RECIPES)} ta premium dizayn tayyor.\n"
+                     f"Namuna: <code>{html.escape(sample)}</code>\n"
+                     "To'lovdan so'ng eng zo'rlari shu yerning o'zida darhol chiqadi.\n")
+            await callback.message.edit_text(paywall.offer_text("nick_premium", extra),
+                                             reply_markup=paywall.offer_kb("nick_premium", "nst_back"))
+            return await callback.answer()
+    text, markup = section_view(kind, name, int(page), seed)
     try:
-        await callback.message.edit_text("\n".join(lines), reply_markup=mk.as_markup())
+        await callback.message.edit_text(text, reply_markup=markup)
     except Exception:
-        await callback.message.answer("\n".join(lines), reply_markup=mk.as_markup())
+        await callback.message.answer(text, reply_markup=markup)
     await callback.answer()
+
+
+async def show_premium_after_payment(message: Message, state: FSMContext):
+    """«Premium nik dizaynlari» to'langach: kiritilgan ism uchun eng zo'r dizaynlarni darhol ko'rsatadi."""
+    name = (await state.get_data()).get("name")
+    intro = "<tg-emoji emoji-id='5244864167516604673'>👑</tg-emoji> <b>Premium ochildi! Eng zo'r dizaynlaringiz:</b>\n"
+    if name:
+        text, markup = section_view("mix", name, 0, "0", intro=intro)
+        return await message.answer(text, reply_markup=markup)
+    # Ism saqlanmagan (masalan bot qayta ishga tushgan) - ismni so'raymiz, keyin darhol premium chiqadi
+    user = db.select_user_by_id(telegram_id=message.from_user.id)
+    language = user[2] if user else "uz"
+    await state.set_state(NickState.WaitingForName)
+    await state.update_data(premium_next=True)
+    await message.answer("👑 <b>Premium dizaynlar ochildi!</b>\n\n"
+                         "✍️ Ismingizni yozib yuboring — eng zo'r premium dizaynlar darhol chiqadi.",
+                         reply_markup=create_back_button(language))
 
 
 @dp.callback_query(F.data == "nst_back")
@@ -303,7 +345,7 @@ async def nick_sections_back(callback: CallbackQuery, state: FSMContext):
     name = (await state.get_data()).get("name")
     if not name:
         return await callback.answer("❌ Avval ismingizni yuboring!", show_alert=True)
-    markup = sections_markup()
+    markup = sections_markup(callback.from_user.id)
     add_theme_rows(markup)
     await callback.message.edit_text(SECTION_TEXT.format(name=html.escape(name)), reply_markup=markup.as_markup())
     await callback.answer()

@@ -446,8 +446,8 @@ async def pre_checkout(q: PreCheckoutQuery):
     await q.answer(ok=True)
 
 
-@dp.message(F.successful_payment)
 async def paid(m: Message):
+    """Funksiya ochish (unlock:...) va donat to'lovlari. handlers/payments.py chaqiradi."""
     p = m.successful_payment
     if p.invoice_payload.startswith("unlock:"):
         from data import paywall

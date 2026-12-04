@@ -4,15 +4,18 @@ from . import nick_styles
 
 CATEGORY_STYLES = {
     "gothic": ("Fraktur", "Bold Fraktur"),
-    "cursive": ("Script", "Bold Script"),
+    "cursive": ("Script", "Bold Script", "Fancy"),
     "bold": ("Bold", "Sans Bold", "Bold Italic"),
     "italic": ("Italic", "Sans Italic", "Sans Bold Italic"),
     "script": ("Script", "Bold Script"),
     "double": ("Double",),
     "mono": ("Mono",),
-    "circled": ("Circled", "Black Circle", "Squared"),
-    "flipped": ("Teskari",),
-    "asian": ("Asia", "Cyber", "Magic"),
+    "circled": ("Circled", "Black Circle", "Squared", "Black Square", "Bracket"),
+    "flipped": ("Teskari", "Ko'zgu"),
+    "asian": ("Asia", "Cyber", "Magic", "Yapon", "Thai", "Sehrgar", "Habasha"),
+    "aesthetic": ("Estetik", "Squiggle", "Bent", "Yulduz", "Tilsim", "Cherokee", "Kanada"),
+    "decorated": ("Yurakli", "Yulduzli", "Uchqunli", "Gulli", "Qavsli", "Vaporwave", "Ramkali", "Sehrli"),
+    "special": ("Valyuta", "Chiziqli", "Kirill", "Glitch", "Bayroq", "Lux"),
 }
 
 FONT_CATEGORIES = list(CATEGORY_STYLES)

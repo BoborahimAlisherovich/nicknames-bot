@@ -297,6 +297,11 @@ class Database:
         rows = self.execute(sql, parameters=(limit, offset), fetchall=True) or []
         return [self._pack_dict(row) for row in rows]
 
+    def top_pack_position(self) -> float:
+        """Ro'yxatning eng boshi uchun pozitsiya (soatga bog'liq emas: server vaqti o'zgarsa ham to'g'ri)."""
+        row = self.execute("SELECT MIN(position) FROM StickerPacks", fetchone=True)
+        return (row[0] if row and row[0] is not None else 0.0) - 1
+
     def count_packs(self, active_only: bool = True) -> int:
         where = "WHERE is_active = 1" if active_only else ""
         row = self.execute(f"SELECT COUNT(*) FROM StickerPacks {where}", fetchone=True)
